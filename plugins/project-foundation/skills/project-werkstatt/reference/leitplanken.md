@@ -5,8 +5,7 @@
 
 ## Herkunft
 
-Werkstatt-Plan Atemluft V2, Teilblock 100-4 (A-05), entschieden mit ENT-206 Punkt 1 bis 5 am
-02.10.2026. Die Aussagen über Claude Code stammen aus einer Doku-Recherche der Quelle vom selben
+Werkstatt-Plan des Ursprungsprojekts, entschieden am 02.10.2026. Die Aussagen über Claude Code stammen aus einer Doku-Recherche der Quelle vom selben
 Tag. Was dort nicht belegt war, steht hier als **Probe** oder unter „Offen", nicht als Tatsache.
 Doku und Verhalten ändern sich mit jeder Claude-Code-Version, darum entscheidet die Probe.
 

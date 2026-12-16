@@ -156,7 +156,7 @@ Warnung `ADR-010` nennt seit demselben Tag das gefundene Verzeichnis samt Anzahl
 ausdrücklich vor dem Blocker, den `REQUIRED` auslösen würde. Damit ist die Lage wenigstens
 sichtbar, statt eine Falle zu sein.
 
-**Neu entschieden am 2026-09-03, nach dem dritten Fremdtest: B.** Atemluft.Cloud führt 45
+**Neu entschieden am 2026-09-03, nach dem dritten Fremdtest: B.** Ein fremdes Bestandsprojekt führt 45
 ADRs in einer Sammeldatei und kann nicht umbenennen; die Annahme hinter A hielt nicht. Der Ort
 darf jetzt in der Zeile `Architecture Decisions` stehen (ADR-0012). Die Strenge bleibt für die
 vier anderen Pflichtstellen, weil sie dort Fragen erzwingt — der Fremdtest hat gezeigt, dass

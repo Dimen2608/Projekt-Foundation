@@ -7,9 +7,9 @@ Accepted — 2026-09-03. Ergänzt ADR-0008 in genau einem Punkt.
 ## Context
 
 ADR-0008 hält die Pfadkonvention strikt und nimmt als Preis in Kauf, dass Bestandsprojekte
-„umbenennen müssen". Der dritte Fremdtest (Atemluft.Cloud, 03.09.2026) hat gezeigt, dass das
+„umbenennen müssen". Der dritte Fremdtest (ein fremdes Bestandsprojekt, 03.09.2026) hat gezeigt, dass das
 nicht immer möglich ist: Das Projekt führt 45 ADRs in **einer** Datei
-(`docs/architektur/decisions.md`, 4424 Zeilen) und greift absichtlich nur über ein
+(mehrere Tausend Zeilen) und greift absichtlich nur über ein
 Indexwerkzeug darauf zu. Bei ehrlichem `Architecture Decisions: REQUIRED` blieben drei Wege —
 die Datei in 45 Dateien zerlegen und das eigene Werkzeug aufgeben, `NOT REQUIRED` behaupten,
 oder ein Alibi-ADR unter `docs/decisions/` ablegen. Das Alibi-Dokument ist genau das, was
@@ -34,7 +34,7 @@ Die Zeile `Architecture Decisions` in `docs/ARCHITECTURE.md` darf in der dritten
 der Entscheidungen nennen:
 
 ```
-| Architecture Decisions | REQUIRED | docs/architektur/decisions.md — 45 ADRs, Zugriff über doku_index.py |
+| Architecture Decisions | REQUIRED | docs/architektur/decisions.md — 45 ADRs, Zugriff über ein Indexwerkzeug |
 | Architecture Decisions | REQUIRED | `docs/adr/` |
 | Architecture Decisions | REQUIRED | ADR-0001 hält die Wahl der Persistenz fest. |
 ```

@@ -1,8 +1,7 @@
 # Git-Ablauf, Definition of Done, Release-Prüfung
 
 > Was kein Gate prüft, aber jeder Block braucht: der Weg vom Branch bis `main`, die feste Liste
-> „fertig“ je PR, und die Liste vor dem ersten Prod-Deploy. Stand der Quelle: 03.10.2026
-> (Teilblock 100-5, entschieden in ENT-214).
+> „fertig“ je PR, und die Liste vor dem ersten Prod-Deploy. Stand der Quelle: 03.10.2026.
 
 ## Git-Ablauf
 

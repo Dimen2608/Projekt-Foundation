@@ -6,7 +6,7 @@ Accepted — 2026-09-26. Ergänzt ADR-0008 und ADR-0012.
 
 ## Context
 
-Ein Bestandsprojekt (AI-Idle-Agent, 21 ADRs unter `docs/adr/`) führt seine ADRs als
+Ein fremdes Bestandsprojekt (21 ADRs unter `docs/adr/`) führt seine ADRs als
 `0001-titel.md` mit deutscher Gliederung: `## Kontext`, `## Entscheidung`, `## Folgen`,
 Status als `**Status:** angenommen — …`. Der Ort ist dort per ADR entschieden, die Pfade stehen
 in 69 Verweisen, 14 davon im Produktivcode.

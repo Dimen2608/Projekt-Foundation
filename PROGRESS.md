@@ -39,6 +39,12 @@ Projekt-Agents nicht aus; der Env-Scrub lässt GitHub-Token stehen; Orte der Man
 Mutationsprobe an `stufe.py` und `merge-gruen.py`: 17 von 17 gefangen, zwei davon erst nach einer
 Nachbesserung der Tests. Der CI-Schritt lief lokal in Bash für PR, Push, Nachtlauf und fehlende Regel.
 
+**Redaktionell bereinigt**
+
+Namen fremder Projekte und deren interne Entscheidungsnummern sind aus allen Dateien entfernt, auch
+aus ADR-0012, 0017, 0018, 0020 und 0021. Inhalt, Entscheidung, Datum und Status der ADRs sind
+unverändert.
+
 **Offen**
 
 Erster Probe-PR mit Stufen an GitHub; `start_session` als Worker-Verfahren.
@@ -79,8 +85,7 @@ Einrichtung an einem zweiten Rechner nicht geprobt; Plugin-Installation ohne CLI
 
 **Anlass**
 
-Die Quelle (Werkstatt-Plan Atemluft V2) hat mit den Teilblöcken 100-5 und 100-6 und ENT-214 samt
-zwei Nachträgen Git-Ablauf, Definition of Done, Regeldateien und die Vorlagen aller Sperrpfade
+Das Ursprungsprojekt hat Git-Ablauf, Definition of Done, Regeldateien und die Vorlagen aller Sperrpfade
 entschieden. Auftrag des Auftraggebers: beides in einem Lauf nachziehen, verallgemeinert.
 
 **Entschieden (ADR-0021)**
@@ -107,8 +112,7 @@ Katalogs, Lizenzfrage der ASVS-CSV.
 
 **Anlass**
 
-Die Quelle (Werkstatt-Plan Atemluft V2, Teilblock 100-4) hat Leitplanken, ASVS-Level und Isolation
-mit ENT-203 P4, ENT-206 und dem Vierten Nachtrag zu ENT-202 entschieden. Auftrag des
+Das Ursprungsprojekt hat Leitplanken, ASVS-Level und Isolation entschieden. Auftrag des
 Auftraggebers: den Skill darauf nachziehen, verallgemeinert, ohne ASVS-Text.
 
 **Entschieden (ADR-0020)**
@@ -130,7 +134,7 @@ Leitplanken und der Isolation, Stufe 2 der Katalogauswahl und die Lizenzfrage zu
 
 **Anlass**
 
-Entscheidung des Auftraggebers: Das Werkstatt-Muster aus dem Neubau Atemluft V2 (Stand
+Entscheidung des Auftraggebers: Das Werkstatt-Muster aus einem Neubau (Stand
 01.10.2026) wird ein eigener, wiederverwendbarer Skill mit Erklärung — jetzt mit dem entschiedenen
 Stand, Offenes sichtbar markiert.
 
@@ -390,7 +394,7 @@ CLI-Anmeldung gescheitert):
 
 **Anlass**
 
-Atemluft.Cloud führt 45 ADRs in einer Sammeldatei mit eigenem Indexwerkzeug. Bei ehrlichem
+Ein fremdes Bestandsprojekt führt 45 ADRs in einer Sammeldatei mit eigenem Indexwerkzeug. Bei ehrlichem
 `REQUIRED` hätte das Projekt umbauen, lügen oder ein Alibi-ADR ablegen müssen. ADR-0008 hatte als
 Preis „umbenennen" angenommen; das trifft hier nicht. Gleichzeitig hat der Test gezeigt, dass die
 Strenge bei `docs/PROJECT.md` und `docs/ARCHITECTURE.md` genau die Fragen erzwingt, die dem Projekt
@@ -405,10 +409,10 @@ fehlt oder zeigt aus dem Projekt: `STRUCT-010`. Ohne Angabe bleibt alles wie bis
 Tests in `tests/test_entscheidungsort.py`, keine neue Finding-ID. Version 0.3.0, weil sich das
 Verhalten des Validators ändert.
 
-**Wirkung auf Atemluft:** mit einer Zeile in einer künftigen `docs/ARCHITECTURE.md` ehrlich
+**Wirkung auf das Bestandsprojekt:** mit einer Zeile in einer künftigen `docs/ARCHITECTURE.md` ehrlich
 `REQUIRED` — und damit ein Blocker weniger, ohne eine Datei zu verschieben.
 
-## 2026-09-03 — Dritter Fremdtest: Atemluft.Cloud, und drei Modelle auf Ebene 2
+## 2026-09-03 — Dritter Fremdtest: ein fremdes Bestandsprojekt, und drei Modelle auf Ebene 2
 
 **Anlass**
 
@@ -443,7 +447,7 @@ demselben Report, Budget 15 Dateien. Jeder Blocker wurde vom PA an der Fundstell
   Daraus eine Regel in `reference/audit.md`: *Nicht gefunden ist nicht fehlt.*
 - Alle drei haben die Warnungsregel („benennbarer Nutzen") angewendet und die vier Pfad-Blocker
   bewusst nicht wiederholt. Die Ebene-2-Logik aus ADR-0011 trägt.
-- Das Werkzeug hat in Atemluft neun belegte Widersprüche gefunden, fast alle vom Typ „richtig
+- Das Werkzeug hat dort neun belegte Widersprüche gefunden, fast alle vom Typ „richtig
   entschieden, am zweiten Fundort nicht nachgezogen". Der Auftrag dorthin folgt, sobald das
   Toolkit sauber ist.
 
@@ -475,8 +479,8 @@ Report-Wortlaut.
 
 **Anlass**
 
-Nach dem Refinement wurde `foundation-validate` erneut gegen `AI-Idle-Agent` gerichtet — dasselbe
-gewachsene Godot-Repo, das schon der erste Fremdtestfall war. Diesmal als Vorher/Nachher: Stand
+Nach dem Refinement wurde `foundation-validate` erneut gegen dasselbe
+gewachsene Repo gerichtet, das schon der erste Fremdtestfall war. Diesmal als Vorher/Nachher: Stand
 `687a557` (vor dem Refinement) gegen `0.2.0`, beide gegen denselben Commit des Zielprojekts.
 Gelesen wurde nur; im Zielprojekt wurde nichts geändert.
 
