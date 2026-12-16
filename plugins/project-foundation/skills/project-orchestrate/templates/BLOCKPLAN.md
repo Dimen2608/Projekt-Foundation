@@ -1,42 +1,32 @@
 # Blockplan
 
 > Der **eine Ort** für den Stand aller Blöcke. Beantwortet: **Welche Blöcke gibt es, in welchem
-> Zustand, wer arbeitet woran, was hängt wovon ab?** Nur der Orchestrator schreibt hier; nach
-> jeder Statusänderung wird committet. **Termine gibt es hier nicht** — Fortschritt ist der
-> Status, nicht der Kalender.
+> Zustand, wer arbeitet woran, wer mergt als Nächstes?** Nur der Orchestrator schreibt hier; nach
+> jeder Änderung wird committet. Termine gibt es hier nicht.
 
 ## Jetzt
 
 | | |
 | --- | --- |
 | **Vorhaben** | `<ein Satz, mit Verweis auf die Quelle im Zielprojekt>` |
-| **Läuft** | `<Block-IDs mit Worker>` |
+| **Läuft** | `<Block-ID mit Session>` |
 | **Wartet auf** | `<wen, worauf, seit wann>` |
 | **Als Nächstes** | `<Block-IDs, deren Abhängigkeiten erfüllt sind>` |
 
-## Worker
+## Merge-Reihe
 
-| Name (wie `ListAgents` ihn zeigt) | Repo | Rechner | Angebunden über | Seit | Aktueller Block |
-| --- | --- | --- | --- | --- | --- |
-| `<w1>` | `<owner/repo>` | `<Rechner>` | `<attach / local_bg / chip>` | `<Datum>` | `<ID oder —>` |
+Nur Platz 1 holt `main`, fährt die CI und wird gemergt. Der nächste folgt, wenn `main` grün ist.
+
+1. `<Block, PR, Kopf-SHA, Tor-Urteil>`
 
 ## Blöcke
 
-| ID | Ziel (ein Satz) | Repo/Branch | Hängt ab von | Zuständig | Worker | Status | Tor-Runden | PR |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `B01` | `<…>` | `<…>` | `—` | `<Skill/Agent>` | `<w1>` | `open` | `0` | `—` |
+| ID | Ziel (ein Satz) | Repo/Branch | Hängt ab von | Zuständig | Session | Status | PR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `B01` | `<…>` | `<…>` | `—` | `<Skill/Agent>` | `<name>` | `open` | `—` |
 
-**Status:** `open` (vergebbar, wenn Abhängigkeiten `done`) · `assigned` (beim Worker, auch nach
-`NACHARBEIT`) · `gate` (Übergabe liegt vor, wird abgenommen) · `done` · `blocked` (`FRAGE` offen oder `WARTET` auf Freigabe/Befehl beim Menschen bis `WEITER`, Block bleibt beim Worker)
-· `escalated` (Übergabe `exhausted`: fünf Runden ohne Freigabe oder `NACHARBEIT` nach der
-fünften, liegt beim Menschen).
-**Tor-Runden** trägt der Orchestrator aus der Übergabe ein; gezählt werden sie nur vom Worker.
-
-## Regeln
-
-- Ein Block ohne Blockdatei unter `bloecke/` mit allen sechs Pflichtfeldern ist nicht `open`.
-- Parallel nur, was keine offene Abhängigkeit hat; nie zwei Blöcke auf demselben Branch.
-- Ein `done` ohne Tor-Ja in der Blockdatei ist ein Fehler im Blockplan, kein Fortschritt.
+**Status:** `open` (alle Pflichtfelder da, Abhängigkeiten `done`) · `assigned` · `blocked` (Frage oder
+Freigabe offen) · `merge` (abgenommen, in der Reihe) · `done`.
 
 ## Abschluss
 
