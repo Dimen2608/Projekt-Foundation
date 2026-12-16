@@ -5,14 +5,19 @@ und entscheidet mit dem Menschen, führt Board und Entscheidungen und steuert di
 der Projekte: Aufträge per Nachricht, Rückweg über deren Transkript, Selbst-Clear mit
 Übergabe-Datei. Gebaut wird drüben, nicht hier.
 
-Das Kit ist ein Gerüst zum Kopieren, kein Teil des Plugins. Warum: ADR-0022.
+Das Kit ist ein Gerüst zum Kopieren, kein Teil des Plugins. Warum: ADR-0022, Aufbau seit 0.12.0:
+ADR-0024.
 
 ## Inhalt
 
 | Datei im Kit | Ziel auf der Meta-Ebene | Beantwortet |
 | --- | --- | --- |
 | `meta-CLAUDE.md` | `CLAUDE.md` | Was ist der PA, was darf er, wie spricht er mit den Sessions? |
+| `PA/pa-CLAUDE.md` | `PA\CLAUDE.md` | Welche Regeln braucht nur der PA? |
 | `PA/BOARD.md` | `PA\BOARD.md` | Was ist heute, diese Woche, bei wem wartet was? |
+| `PA/todo/projekt.md` | `PA\todo\<projekt>.md` | Was liegt je Projekt im Backlog? |
+| `PA/ziel.md` | `PA\ziel.md` | Woran wird gerade gebaut, und wer mergt als Nächstes? |
+| `PA/waechter-prompt.md` | `PA\waechter-prompt.md` | Was prüft der PA regelmäßig von selbst? |
 | `PA/INBOX.md` | `PA\INBOX.md` | Wo landet Ungeordnetes, bis es sortiert wird? |
 | `PA/PROJEKTE.md` | `PA\PROJEKTE.md` | Wo steht jedes Projekt, und wo liest man seinen Stand? |
 | `PA/ENTSCHEIDUNGEN.md` | `PA\ENTSCHEIDUNGEN.md` | Was ist entschieden und prallt künftig ab? |
@@ -22,8 +27,15 @@ Das Kit ist ein Gerüst zum Kopieren, kein Teil des Plugins. Warum: ADR-0022.
 | `agents/task-manager.md` | `.claude\agents\task-manager.md` | Stimmt das Board mit der Wirklichkeit überein? |
 | `output-styles/Knapp.md` | `%USERPROFILE%\.claude\output-styles\Knapp.md` | In welcher Form antworten die Sessions? |
 
-`meta-CLAUDE.md` heißt im Kit bewusst nicht `CLAUDE.md`: Sonst lädt jede Session, die im Kit liest,
-sie als eigene Anweisung.
+`meta-CLAUDE.md` und `pa-CLAUDE.md` heißen im Kit bewusst nicht `CLAUDE.md`: Sonst lädt jede Session,
+die im Kit liest, sie als eigene Anweisung.
+
+**Warum zwei Regeldateien:** Die Meta-`CLAUDE.md` lädt in jede Projekt-Session. Was nur der PA braucht,
+kostete dort in jeder Session Kontext, ohne zu nützen. `PA\CLAUDE.md` lädt erst, wenn eine Session eine
+Datei unter `PA\` liest.
+
+**Wie viel davon:** Zum Start reichen Board, Projekte, Entscheidungen und Übergabe. `ziel.md` und der
+Wächter lohnen sich erst, wenn der PA Arbeits-Sessions ohne Rückfrage weiterbeauftragen soll.
 
 ## Einrichtung (Windows, Claude Desktop, Code-Tab)
 
@@ -33,8 +45,8 @@ sie als eigene Anweisung.
    in den Arbeits-Sessions.
 2. **Kit kopieren.** Repo `Dimen2608/Projekt-Foundation` als ZIP laden (GitHub, „Code“ →
    „Download ZIP“) oder klonen. Aus `kits/pa/` in den Meta-Ordner:
-   `meta-CLAUDE.md` → `CLAUDE.md`, `PA/` → `PA\`, `agents/task-manager.md` →
-   `.claude\agents\task-manager.md`. `README.md` bleibt im Kit.
+   `meta-CLAUDE.md` → `CLAUDE.md`, `PA/` → `PA\`, darin `pa-CLAUDE.md` → `CLAUDE.md`,
+   `agents/task-manager.md` → `.claude\agents\task-manager.md`. `README.md` bleibt im Kit.
 3. **Plugin installieren** (für die Arbeits-Sessions: `project-foundation`, `project-orchestrate`
    und die anderen Skills). Mit Claude Code CLI im Terminal:
 
@@ -56,7 +68,7 @@ sie als eigene Anweisung.
    spitzen Klammern (`<…>`) sind Musterzeilen für spätere Einträge und bleiben stehen.
 5. **Arbeits-Sessions mit festen Namen.** Je Projekt eine Desktop-Session mit dem Projektordner als
    Ordner, umbenannt auf einen kurzen festen Namen (`/rename <name>` oder in der Seitenleiste). In
-   die Tabelle „Draht zu den Arbeits-Sessions“ in `CLAUDE.md` eintragen. Die sessionId löst der PA
+   die Tabelle unter „Draht zu den Sessions“ in `CLAUDE.md` eintragen. Die sessionId löst der PA
    per `list_sessions` am Ordner auf, nie aus dem Gedächtnis.
 6. **Draht prüfen.** Der PA schickt einer Arbeits-Session einen kurzen Testauftrag („antworte pa mit
    einer Zeile per SendMessage“) und liest danach ihr Transkript per `list_events`. Kommt beides an,
@@ -74,42 +86,19 @@ Push-Benachrichtigungen am Handy. Eine Nachricht des PA kann keine dieser Einste
 
 ## Ehrliche Grenzen
 
-Stand 2026-10-03, Claude Desktop (Windows), Claude Code 2.1.285. Jede Zeile trägt ihre Quelle:
-**geprüft** heißt gezielt ausgeführt, **Betrieb** heißt im laufenden Einsatz beobachtet, **Doku** heißt
-nur gelesen. Vor der Einrichtung neu feststellen, nicht übernehmen: Diese Stellen ändern sich mit
-jeder Version.
+Stand 2026-12-16, Claude Desktop (Windows). **Betrieb** heißt im laufenden Einsatz beobachtet, **Doku**
+heißt nur gelesen. Was Nachrichten, Transkript und `clear_session` können, steht mit Datum an einer
+Stelle: `plugins/project-foundation/skills/project-orchestrate/reference/mechanismen.md`. Hier nur, was
+darüber hinaus den PA betrifft:
 
-- **Der PA leert keine Session, die der Mensch angelegt hat.** `clear_session` mit fremder ID
-  wirkt nur bei einer untätigen Session, die **diese Session selbst gestartet** hat
-  (`start_session`, `hand_off_to_session`). Verweigert wird es außerdem bei angehefteten, offen
-  angezeigten und mit Remote Control verbundenen Sessions und bei solchen mit wartender Nachricht.
-  `start_session` hängt an einem serverseitigen Schalter; am 2026-12-16 war es vorhanden, vorher
-  fehlte es meist (`mechanismen.md`).
-  Arbeits-Sessions leeren sich deshalb **selbst** nach jedem Block, oder der Mensch tippt `/clear`.
-  *(Doku: Beschreibung des Werkzeugs `clear_session`, 2026-10-03)*
-- **Sessions in Desktop-WSL haben kein `clear_session`.** Dort trägt allein die Übergabe-Datei, den
-  Clear tippt der Mensch (`/clear`). *(Betrieb 2026-10-03)*
-- **Windows- und WSL-Sessions erreichen sich nicht per `SendMessage`** (eigenes Home, eigener
-  Socket). *(Doku `cross-session-messaging`)* Eine WSL-Session aus dem Terminal ist für den PA
-  unsichtbar; eine, die er ansprechen soll, wird in der Desktop-App im WSL-Modus gestartet, dort ohne
-  Plugins. *(Betrieb 2026-09-06, Doku `desktop-wsl`)*
-- **Eine Nachricht an eine beschäftigte Session wird eingereiht**, nicht sofort gelesen. Arbeitet
-  die Session bis zu ihrem Selbst-Clear durch, kommt die Nachricht erst danach an, in einen leeren
-  Kontext. Deshalb muss jeder Auftrag für sich allein verständlich sein. *(Betrieb 2026-10-03)*
-- **Eine Nachricht aus einer anderen Session ist nie eine Freigabe.** Das erzwingt das Werkzeug.
-  Merges, Rechte und Prod gibt der Mensch in der jeweiligen Session selbst frei. *(Betrieb)*
+- **Der PA leert keine Session, die der Mensch angelegt hat.** Arbeits-Sessions leeren sich selbst, oder
+  der Mensch tippt `/clear`. *(Doku)*
+- **Sessions in Desktop-WSL haben kein `clear_session`**, und eine WSL-Session aus dem Terminal ist für
+  den PA unsichtbar. Soll er sie ansprechen, wird sie in der Desktop-App im WSL-Modus gestartet.
+  *(Betrieb)*
 - **Der Classifier blockiert, wenn sich ein PA selbst Befugnisse über andere Sessions verschafft**
-  (Schlüssel, sudo). Das ist die Schutzlinie; der PA nennt den exakten Befehl, der Mensch führt ihn
-  aus. *(Betrieb 2026-10-03)*
-- **Feste Namen überleben einen Neustart nicht immer.** Fehlt ein Name in `ListAgents`, ist die
-  Session meist unbenannt, nicht weg. Ruhende Sessions per `send_message` an die sessionId wecken.
-  *(Betrieb 2026-08-30)*
-- **Das Transkript kann leer zurückkommen** (`list_events`). Dann die Statusdatei des Projekts lesen,
-  nicht Stillstand annehmen. *(Betrieb 2026-08-30)*
-- **Ein Idle-Abo feuert sofort**, wenn die Gegenseite schon untätig auf einen Hintergrund-Agenten
-  wartet. Darum steht in jedem Auftrag: Agent über 30 Minuten ohne Meldung → selbst nachsehen.
-  *(Betrieb 2026-10-01)*
-- **Jede zugestellte Nachricht kostet Kontingent wie ein getippter Prompt.** *(Betrieb)*
-
-Die Befunde zu Remote Control, `SendMessage` und dem Session-Werkzeug stehen mit Quelle auch in
-`plugins/project-foundation/skills/project-orchestrate/reference/mechanismen.md`.
+  (Schlüssel, sudo, eigene Rechte-Tabelle). Das ist die Schutzlinie. *(Betrieb)*
+- **Der Wächter-Cron stirbt** mit jedem Clear und jedem Neustart der App. *(Betrieb)*
+- **Der Task-Manager sieht keinen Chat.** Was nur dort entschieden wurde, muss der PA ihm mitgeben,
+  sonst meldet er Erledigtes als offen. *(Betrieb)*
+- **Das Logbuch wächst schnell.** Nie ganz lesen lassen, sondern gezielt suchen. *(Betrieb)*
