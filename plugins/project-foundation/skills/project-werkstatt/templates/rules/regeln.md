@@ -84,7 +84,8 @@ Werkstatt getrennt. D-10 `nacharbeit` gesetzt, wenn der PR einen gemergten Fehle
 
 Branch je Block von aktuellem `origin/main`: `bau/<block>-<kurz>`, `nacharbeit/<pr>-<kurz>`,
 `werkstatt/<kurz>`. Commits mit Blocknummer im Betreff und dem Warum im Rumpf. Kein Draft-PR.
-Hinter `origin/main`: `gh pr update-branch`, kein Rebase eines gepushten Branches. Kein `--force`,
+Hinter `origin/main`: `gh pr update-branch`, kein Rebase eines gepushten Branches. Nummer und Vorgänger einer
+Migration erst nach diesem Schritt setzen, vor CI und Gate. Kein `--force`,
 kein `--no-verify`, kein `git reset --hard`. Nach dem zweiten Gate-„nein“ bleibt der PR offen mit
 Label `gate-nein`. Nach dem Merge: `git fetch --prune`, `git worktree remove`, `git branch -d`.
 

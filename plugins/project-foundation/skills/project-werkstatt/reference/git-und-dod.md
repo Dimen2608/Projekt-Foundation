@@ -60,6 +60,17 @@ der nächste folgt nach grünem Push-Lauf auf `main`. Wer wartet, bleibt am eige
 Reihe führt, wer die Blöcke vergibt; kein G-Punkt prüft sie, ein Verstoß kostet Laufzeit.
 Mit Stufen wartet G-6 zusätzlich auf den Push-Lauf zum Kopf von `main`, weil dort Pflicht-Checks nachlaufen.
 
+**GA-5 Migrationsnummer erst beim Nachziehen.** Verhindert, dass zwei parallele Blöcke dieselbe Nummer
+oder denselben Vorgänger tragen und der zweite nach dem Warten umgebaut werden muss. Im Branch heißt
+die Migration vorläufig (Blockname statt Nummer, wo das Werkzeug es erlaubt) und wird so getestet.
+Nummer und Vorgänger setzt erst der vorderste PR der Merge-Reihe, nach dem Holen von `main` und vor CI
+und Gate; dann fallen beide nur einmal an. Nichts außer der Migration selbst nennt die Nummer, auch
+kein Test und kein Text. Danach die Dev-DB neu aufbauen: Sie kennt die Migration noch unter dem
+vorläufigen Namen. Eine Migration, die auf `main` liegt, wird nie umnummeriert. Geprüft durch D-6 (ein
+Head). Feuert-Nachweis: zwei Branches mit demselben Vorgänger, der zweite nach dem Merge des ersten →
+D-6 rot; nach dem Umsetzen → grün. Bei Werkzeugen mit Zeitstempel statt Nummer gilt dasselbe für den
+Zeitstempel.
+
 **Repo-Einstellungen, setzt der Mensch beim Aufsetzen:** automatisch löschen an, Squash- und
 Rebase-Merge aus. Der Merge-Vermerk verlangt Merge-Commits; so verweigert der Server den falschen
 Weg, statt dass `main` ihn erst danach rot meldet. Messen mit `gh api repos/<owner>/<repo>` (GET):

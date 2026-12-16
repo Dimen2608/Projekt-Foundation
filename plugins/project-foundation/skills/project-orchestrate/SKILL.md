@@ -121,7 +121,7 @@ Interview, **eine Frage nach der anderen, je mit Empfehlung**. Ergebnis ist
 
 1. Die Reihe steht im Blockplan. Nur Platz 1 holt `main` in seinen Branch, fährt die CI am neuen Kopf
    und wird gemergt, ein Draft vorher auf „ready“ gestellt. Gab es beim Nachziehen Konflikte, prüft das
-   Tor erneut.
+   Tor erneut. Laufende Nummern (Migrationen, ADRs) vergibt erst dieser Platz, nie der Bau.
 2. Wer fertig ist und nicht Platz 1 hat, meldet Kopf und Urteil und wartet am eigenen Stand, ohne
    `main` zu holen. Sonst kostet jeder Merge jeden anderen einen CI-Lauf.
 3. Erst wenn der Lauf auf `main` grün ist, bekommt der nächste Platz seinen Auftrag. Ist er rot,
