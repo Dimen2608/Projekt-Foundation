@@ -12,6 +12,10 @@ Die geaenderten Dateien kommen aus einem lokalen `git diff --no-renames` gegen o
 nicht aus `gh pr view --json files`: Die API-Liste kann gekappt sein, und eine Umbenennung aus
 einem Sperrpfad heraus muss als Aenderung am alten Pfad zaehlen.
 
+Stufen (optional, ADR-0023): Ist STAGE_SCRIPT gesetzt, rechnet das Skript die Stufe S, M oder L mit
+der Fassung aus origin/main neu. Ein Pflicht-Check darf nur dann `skipped` sein, wenn er in dieser
+Stufe entfaellt, und eine hoehere Stufe als im CI-Lauf ist rot. Ist es leer, gibt es keine Stufen.
+
 Offen (im Aufsetz-Block festzulegen, die Probe-PRs sind das Abnahmekriterium):
 - G-2: Vergleich der SHA im Testbericht mit dem PR-Kopf (der Merge selbst ist per
   --match-head-commit gebunden).
@@ -32,12 +36,16 @@ import os
 import re
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 
 REPO_SLUG = "{{REPO_SLUG}}"  # owner/name
 REQUIRED_CHECKS_FILE = "{{PFLICHT_CHECK_LISTE}}"  # Datei im Repo, ein Check-Name je Zeile
 WORKFLOW = "{{WORKFLOW_DATEI}}"  # z. B. pr.yml
 WORKSHOP_PATHS = ("{{WERKSTATT_PFADE}}",)  # z. B. ".github/workflows/", Waechter, Listen
 GATE_AUTHORS = ("{{GATE_AUTOREN}}",)  # Logins, deren Gate-Kommentare zaehlen
+STAGE_SCRIPT = ""  # Pfad von stufe.py im Repo; leer: keine Stufen, jeder Pflicht-Check laeuft
+STAGE_CHECK = "stufe"  # Job in ci-werkstatt.yml, zugleich Titel seiner Meldung
+FULL_RUN_MAX_AGE = timedelta(days=2)  # nur mit Stufen: so alt darf der letzte Volllauf sein
 # Sperrpfade: die Pruefer (Agents, Skills, Hooks, Einstellungen) und jeder Ladeweg fuer
 # Anweisungen -- CLAUDE.md, CLAUDE.local.md und AGENTS.md in jedem Ordner, .claude/rules/ in
 # jedem Ordner, Output-Styles, Agent-Memory. Gleich der Liste in ci-werkstatt.yml (zweimal).
@@ -77,7 +85,7 @@ class Red(Exception):
 
 
 def run(*args: str) -> str:
-    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(args, check=True, capture_output=True, encoding="utf-8").stdout
 
 
 def gh_json(*args: str) -> object:
@@ -94,17 +102,55 @@ def changed_files(pr: str, sha: str) -> list[str]:
     fetched = run("git", "rev-parse", "FETCH_HEAD").strip()
     if fetched != sha:
         raise Red(f"G-2: PR-Kopf hat sich bewegt ({sha} gegen geholt {fetched}) -- neu starten")
-    diff = run("git", "diff", "--no-renames", "--name-only", f"origin/main...{sha}")
-    return [line for line in diff.splitlines() if line]
+    # -z: Ohne das maskiert git Pfade mit Umlauten in Anfuehrungszeichen, und ein Sperrpfad-Muster
+    # mit ^ greift nicht mehr.
+    diff = run("git", "diff", "--no-renames", "--name-only", "-z", f"origin/main...{sha}")
+    return [path for path in diff.split("\0") if path]
 
 
-def g1_checks(sha: str) -> None:
-    data = gh_json("api", f"repos/{REPO_SLUG}/commits/{sha}/check-runs", "--paginate")
+def check_runs(sha: str) -> dict[str, dict[str, object]]:
+    data = gh_json("api", f"repos/{REPO_SLUG}/commits/{sha}/check-runs?per_page=100")
     assert isinstance(data, dict)
-    result = {r["name"]: r["conclusion"] for r in data["check_runs"]}
+    return {r["name"]: r for r in data["check_runs"]}
+
+
+def compute_stage(sha: str) -> dict[str, object]:
+    """Stufe mit der Regel aus origin/main, nicht mit der des PR."""
+    rule = run("git", "show", f"origin/main:{STAGE_SCRIPT}")
+    result = subprocess.run(
+        [sys.executable, "-", "--basis", "origin/main", "--kopf", sha],
+        input=rule, check=True, capture_output=True, encoding="utf-8",
+    )  # fmt: skip
+    data = json.loads(result.stdout)
+    assert isinstance(data, dict)
+    return data
+
+
+def g1_stage(runs: dict[str, dict[str, object]], stage: dict[str, object]) -> None:
+    """Mit welcher Stufe lief die CI? Testauswahl und Gate-Umfang haengen daran."""
+    check = runs.get(STAGE_CHECK, {})
+    if check.get("conclusion") != "success":
+        raise Red(f"G-1: Check {STAGE_CHECK!r} ist {check.get('conclusion')!r}, nicht success")
+    notes = gh_json("api", f"repos/{REPO_SLUG}/check-runs/{check['id']}/annotations")
+    assert isinstance(notes, list)
+    found = [n["message"] for n in notes if n.get("title") == STAGE_CHECK]
+    match = re.fullmatch(r"([SML]) (\S+)", found[0]) if len(found) == 1 else None
+    if not match:
+        raise Red(f"G-1: Stufe des CI-Laufs nicht lesbar: {found}")
+    now, sides = str(stage["stufe"]), stage["seiten"]
+    assert isinstance(sides, list)
+    if "SML".index(now) > "SML".index(match[1]) or not set(sides) <= set(match[2].split(",")):
+        raise Red(f"G-1: Stufe gestiegen: CI lief mit {found[0]}, jetzt {now} {','.join(sides)}")
+
+
+def g1_checks(runs: dict[str, dict[str, object]], may_skip: object = ()) -> None:
+    assert isinstance(may_skip, (list, tuple))
     for name in required_checks():
-        if result.get(name) != "success":
-            raise Red(f"G-1: Pflicht-Check {name!r} ist {result.get(name)!r}, nicht success")
+        conclusion = runs.get(name, {}).get("conclusion")
+        if conclusion == "skipped" and name in may_skip:
+            continue
+        if conclusion != "success":
+            raise Red(f"G-1: Pflicht-Check {name!r} ist {conclusion!r}, nicht success")
 
 
 def g3_up_to_date(sha: str) -> None:
@@ -162,13 +208,35 @@ def g4_working_copy() -> None:
                     raise Red(f"G-4: disableAllHooks in {wt}/{name}")
 
 
+def last_run(*events: str) -> dict[str, str] | None:
+    """Juengster abgeschlossener Lauf auf main; ohne Ereignis der juengste ueberhaupt."""
+    found: list[dict[str, str]] = []
+    for selector in [("--event", event) for event in events] or [()]:
+        runs = gh_json(
+            "run", "list", "--workflow", WORKFLOW, "--branch", "main", *selector,
+            "--status", "completed", "--limit", "1", "--json", "conclusion,createdAt",
+        )  # fmt: skip
+        assert isinstance(runs, list)
+        found += runs
+    return max(found, key=lambda r: r["createdAt"], default=None)
+
+
 def g6_main_green(labels: list[str]) -> None:
-    runs = gh_json(
-        "run", "list", "--workflow", WORKFLOW, "--branch", "main",
-        "--status", "completed", "--limit", "1", "--json", "conclusion",
-    )  # fmt: skip
-    assert isinstance(runs, list)
-    if runs and runs[0]["conclusion"] != "success" and "nacharbeit" not in labels:
+    if "nacharbeit" in labels:
+        return
+    latest = last_run("push") if STAGE_SCRIPT else last_run()
+    if STAGE_SCRIPT:
+        # Der Push-Lauf nach S und M holt nur Jobs nach. Entfallene Tests faehrt erst der Volllauf:
+        # Fehlt er oder ist er rot, deckt ein gruener Push-Lauf das nicht zu.
+        full = last_run("schedule", "workflow_dispatch")
+        oldest = datetime.now(UTC) - FULL_RUN_MAX_AGE
+        if full is None or datetime.fromisoformat(full["createdAt"]) < oldest:
+            raise Red("G-6: kein aktueller Volllauf auf main -- von Hand starten")
+        if full["conclusion"] != "success":
+            raise Red("G-6: letzter Volllauf auf main ist rot -- nur PRs mit Label nacharbeit")
+        if latest and latest["createdAt"] < full["createdAt"]:
+            latest = full
+    if latest and latest["conclusion"] != "success":
         raise Red("G-6: main ist rot -- nur PRs mit Label nacharbeit")
 
 
@@ -228,7 +296,11 @@ def main(argv: list[str]) -> int:
     author: str = info["author"]["login"]
     try:
         files = changed_files(pr, sha)
-        g1_checks(sha)
+        runs = check_runs(sha)
+        stage = compute_stage(sha) if STAGE_SCRIPT else None
+        if stage:
+            g1_stage(runs, stage)
+        g1_checks(runs, stage["entfaellt"] if stage else ())
         # G-2: Merge per --match-head-commit; SHA-Vergleich des Testberichts offen (Docstring).
         g3_up_to_date(sha)
         g4_locked_paths(files)

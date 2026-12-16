@@ -11,6 +11,11 @@
 # Jeder Job meldet ein Lebenszeichen (Zahl geprüfter Einheiten > 0) in die Job-Zusammenfassung
 # (G-5). Ein Job, der nichts geprüft hat, ist rot.
 #
+# Stufen (optional, ADR-0023, reference/stufen.md): Der Job "stufe" rechnet aus dem Diff, welche
+# Jobs und Testgruppen entfallen. Solange {{STUFE_SKRIPT_PFAD}} nicht auf main liegt, laeuft alles.
+# Ohne Stufen: den Job, jedes "needs: stufe" und jedes "if:" mit needs.stufe, den Zeitplan und
+# tests_aus streichen. Jeder Job mit diesem "if:" heisst wie sein Eintrag in CHECKS (stufe.py).
+#
 # Offen: konkrete Werkzeuge je Job, Erkennung von Lockerungen in Workflow-Dateien, Zeitbudget.
 
 name: pr
@@ -19,6 +24,11 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Volllauf: faehrt immer alles und holt die Tests nach, die in S und M entfielen. Von Hand
+  # startbar, damit ein roter Nachtlauf nach der Behebung nicht bis zur naechsten Nacht sperrt.
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,31 +39,76 @@ defaults:
     shell: bash
 
 jobs:
+  stufe:
+    runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
+    timeout-minutes: 5
+    outputs:
+      entfaellt: ${{ steps.rechnen.outputs.entfaellt }}
+      tests_aus: ${{ steps.rechnen.outputs.tests_aus }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Stufe rechnen
+        id: rechnen
+        env:
+          EREIGNIS: ${{ github.event_name }}
+          BASIS: origin/${{ github.base_ref }}
+          KOPF: ${{ github.event.pull_request.head.sha || github.sha }}
+          VORHER: ${{ github.event.before }}
+        # Die Regel kommt aus main vor der Aenderung, nie aus dem PR. Fehlt sie dort, oder ist es
+        # weder PR noch Push: alles laeuft. Bricht das Skript ab, ist der Job rot und mit ihm der PR.
+        run: |
+          regel="$RUNNER_TEMP/stufe.py"
+          case "$EREIGNIS" in
+            pull_request) stand="$BASIS"; set -- --basis "$BASIS" --kopf "$KOPF" ;;
+            push) stand="$VORHER"; set -- --nachholen "$VORHER" "$KOPF" ;;
+            *) stand="" ;;
+          esac
+          if [ -n "$stand" ] && git show "$stand:{{STUFE_SKRIPT_PFAD}}" > "$regel"; then
+            python3 "$regel" "$@" --ci
+          else
+            echo "::notice title=stufe::L server,web"
+            printf 'stufe=L\nentfaellt=[]\ntests_aus=[]\n' >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
+    needs: stufe
+    if: ${{ !contains(fromJSON(needs.stufe.outputs.entfaellt), 'lint') }}
     # Erlaubnisliste fuer runs-on: genau diese Menge, nichts anderes. Kein Job auf dem Prod-Host.
     runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint
         run: "{{LINT_BEFEHL}}"
 
   typen:
+    needs: stufe
+    if: ${{ !contains(fromJSON(needs.stufe.outputs.entfaellt), 'typen') }}
     runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Typpruefung (ein Pruefer, strikt)
         run: "{{TYP_BEFEHL}}"
 
   tests:
+    needs: stufe
+    if: ${{ !contains(fromJSON(needs.stufe.outputs.entfaellt), 'tests') }}
     runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - name: Volle Suite, Bericht mit SHA (Vergleich im Merge-Skript offen, G-2)
+      - uses: actions/checkout@v7
+      - name: Suite ohne die entfallenen Gruppen, Bericht mit SHA (Vergleich im Merge-Skript offen, G-2)
+        env:
+          TESTS_AUS: ${{ join(fromJSON(needs.stufe.outputs.tests_aus), ' ') }}
+        # Ausgeschlossen wird, nie ausgewaehlt: Ein Test ohne Einordnung laeuft immer. Beispiel fuer
+        # pytest; ein anderer Testlaeufer braucht seine eigene Ausschluss-Option.
         run: |
-          {{TEST_BEFEHL}} --junit-xml=testbericht.xml
+          aus=()
+          for gruppe in $TESTS_AUS; do aus+=("--ignore=$gruppe"); done
+          {{TEST_BEFEHL}} --junit-xml=testbericht.xml "${aus[@]}"
           echo "sha=${{ github.event.pull_request.head.sha || github.sha }}" >> testbericht.sha
       - name: Lebenszeichen und Skip-Zahl (G-5)
         run: |
@@ -62,21 +117,47 @@ jobs:
           echo "Lebenszeichen: ${gesammelt} Tests" >> "$GITHUB_STEP_SUMMARY"
           # Offen: skipped > 0 gegen die Skip-Erlaubnisliste aus origin/main pruefen.
 
-  diff-coverage:
+  vertragstests:
+    # Querkante: bei jeder Server-Aenderung, auch wenn die Web-Seite unberuehrt ist.
+    needs: stufe
+    if: ${{ !contains(fromJSON(needs.stufe.outputs.entfaellt), 'vertragstests') }}
+    runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Schnittstelle gegen ihren Vertrag
+        run: "{{VERTRAGSTEST_BEFEHL}}"
+
+  oberflaechentests:
+    # Querkante: bei jeder Web-Aenderung.
+    needs: stufe
+    if: ${{ !contains(fromJSON(needs.stufe.outputs.entfaellt), 'oberflaechentests') }}
     runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - name: Oberflaeche im Browser
+        run: "{{OBERFLAECHENTEST_BEFEHL}}"
+
+  diff-coverage:
+    needs: stufe
+    if: ${{ !contains(fromJSON(needs.stufe.outputs.entfaellt), 'diff-coverage') }}
+    runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Diff-Coverage mit Zweigen
         run: "{{DIFF_COVERAGE_BEFEHL}}"
 
   sicherheit:
+    needs: stufe
+    if: ${{ !contains(fromJSON(needs.stufe.outputs.entfaellt), 'sicherheit') }}
     runs-on: [self-hosted, "{{RUNNER_LABEL}}"]
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Abhaengigkeiten, Secret-Scan, statische Analyse
@@ -88,7 +169,7 @@ jobs:
     timeout-minutes: 5
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Sperrpfade
@@ -99,7 +180,8 @@ jobs:
         # zusaetzliche Alternative anhaengen.
         run: |
           base="origin/${{ github.base_ref }}"
-          geaendert=$(git diff --no-renames --name-only "$base"...HEAD)
+          # quotePath aus: Sonst stehen Pfade mit Umlauten in Anfuehrungszeichen und ^ greift nicht.
+          geaendert=$(git -c core.quotePath=false diff --no-renames --name-only "$base"...HEAD)
           echo "Lebenszeichen: $(printf '%s\n' "$geaendert" | grep -c .) Dateien geprueft" \
             >> "$GITHUB_STEP_SUMMARY"
           sperr='^\.claude/(agents|skills|hooks|output-styles)/|^\.claude/settings[^/]*\.json$'
@@ -126,7 +208,7 @@ jobs:
     timeout-minutes: 5
     if: github.event_name == 'push'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Merge-Vermerk pruefen
@@ -158,7 +240,7 @@ jobs:
               echo "Commit $c: Vermerk $vermerk ungleich zweitem Elternteil ${zweiter:-fehlt}."
               exit 1
             fi
-            dateien=$(git diff --no-renames --name-only "$c^" "$c")
+            dateien=$(git -c core.quotePath=false diff --no-renames --name-only "$c^" "$c")
             # Ohne Pipe-Abbruch: grep -v liefert unter pipefail bei leerer Ausgabe Exit 1,
             # deshalb "|| true" und der Vergleich auf leere Zeichenkette.
             fremd=$(printf '%s\n' "$dateien" | grep -viE "$sperr" || true)

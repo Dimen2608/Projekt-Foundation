@@ -54,6 +54,12 @@ Worktree still die Fernlöschung. Danach `git fetch --prune`, `git worktree remo
 Nachweis nach dem ersten Merge: `git ls-remote --heads origin <branch>` leer, `git worktree list` ohne
 den Block.
 
+**GA-4 Merge-Reihe, ab zwei offenen PRs.** Gebaut wird parallel, nachgezogen und gemergt wird einzeln.
+Jeder Merge macht die übrigen PRs alt (G-3). Holen alle zugleich `main`, belegen sie die Runner, und
+nur einer davon wird mergefähig. Deshalb zieht nur der vorderste PR nach, fährt CI und Gate und mergt;
+der nächste folgt nach grünem Push-Lauf auf `main`. Wer wartet, bleibt am eigenen Stand. **Grenze:** Die
+Reihe führt, wer die Blöcke vergibt; kein G-Punkt prüft sie, ein Verstoß kostet nur Laufzeit.
+
 **Repo-Einstellungen, setzt der Mensch beim Aufsetzen:** automatisch löschen an, Squash- und
 Rebase-Merge aus. Der Merge-Vermerk verlangt Merge-Commits; so verweigert der Server den falschen
 Weg, statt dass `main` ihn erst danach rot meldet. Messen mit `gh api repos/<owner>/<repo>` (GET):

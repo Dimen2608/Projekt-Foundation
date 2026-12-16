@@ -59,6 +59,10 @@ Commit: `.claude/agents/**`, `.claude/hooks/**`, `.claude/skills/**`, `.claude/s
 3. **Gate** urteilt zur Kopf-SHA, als PR-Kommentar mit Gate-Marker.
 4. **Merge-Skript** mergt nur bei grün (G-1 bis G-8); danach Aufräumen und Übergabe.
 
+**Stufen** (streichen, wenn das Projekt keine hat): S, M oder L rechnet `{{STUFE_SKRIPT_PFAD}}` aus dem
+Diff. Niemand setzt sie von Hand. In S und M entfallen Jobs und Testgruppen der anderen Seite, das
+Gate ist nur in S verkürzt, die Kette bleibt. Ein roter Volllauf auf `main` geht vor jedem neuen Block.
+
 **Testlauf für die Kette:** Jeder Testlauf, der für die Kette zählt, schreibt JUnit-XML mit genau der
 Option `--junitxml=.claude/run/testbericht.xml`: `{{TEST_BEFEHL}}`. Wächter: `{{WAECHTER_BEFEHL}}`.
 
