@@ -125,7 +125,8 @@ Seed-Daten, selbst gehostete Schrift mit `document.fonts.ready`. **Soll-Bilder u
 Sperrpfad:** Ein neues Soll legt die Bau-Session in einen eigenen PR, den das Merge-Skript nie mergt;
 der Mensch übernimmt die Bilder mit signiertem Commit. Preis, benannt: Jede gewollte
 Oberflächenänderung wartet auf den Menschen. Ein „ist gewollt“ der Bau-Session macht den Vergleich
-nicht grün, nur das neue Soll. Fehlalarm (rot, auf derselben SHA ohne Änderung grün) zählt ein
+nicht grün, nur das neue Soll. Sperrt ein Projekt die Bilder bewusst nicht, kann das Gate-„ja“ reine
+Bild-Commits überdauern ([gruen-und-gate.md](gruen-und-gate.md), SHA-Bindung). Fehlalarm (rot, auf derselben SHA ohne Änderung grün) zählt ein
 Wochenzähler.
 
 Feuert-Nachweis: Farbwert im Code statt in der Token-Datei → rot; wertgleiches Farbliteral im Code →

@@ -488,6 +488,90 @@ def test_roter_check_verschwindet_nicht_hinter_gleichnamigem(
         merge.check_runs("abc")
 
 
+IMAGE = "tests/bilder/übersicht.png"
+
+
+@pytest.mark.parametrize(
+    ("later", "carried"),
+    [
+        ([[IMAGE]], True),
+        ([[IMAGE], ["tests/bilder/b.png"]], True),
+        ([], True),  # Urteil am Kopf selbst
+        ([[IMAGE, "src/app.py"]], False),
+        ([["src/app.py"], [IMAGE]], False),  # Code versteckt unter einem Bild-Commit
+        ([["tests/bilder/b.png.py"]], False),
+    ],
+)
+def test_gate_ja_ueberdauert_nur_reine_soll_bilder(
+    merge: Any, repo: Repo, monkeypatch: pytest.MonkeyPatch, later: list[list[str]], carried: bool
+) -> None:
+    repo.write("web/page.ts", "c = 2\n")
+    judged = head = repo.commit()
+    for paths in later:
+        for path in paths:
+            repo.write(path, "neu\n")
+        head = repo.commit()
+    assert merge.judged_commit(head, {judged}) == (judged if not later else head)  # Vorgabe: aus
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    assert merge.judged_commit(head, {judged}) == (judged if carried else head)
+
+
+def test_geloeschtes_bild_merge_und_symlink_beenden_die_ausnahme(
+    merge: Any, repo: Repo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    repo.write(IMAGE, "alt\n")
+    assert merge.only_reference_images(repo.commit())
+    blob = repo.git("rev-parse", f"HEAD:{IMAGE}").strip()
+    repo.git("update-index", "--add", "--cacheinfo", f"120000,{blob},tests/bilder/link.png")
+    repo.git("commit", "-m", "link")
+    assert not merge.only_reference_images("HEAD")
+    repo.git("rm", "-q", "--cached", IMAGE)
+    repo.git("commit", "-m", "weg")
+    assert not merge.only_reference_images("HEAD")
+    tree = repo.git("rev-parse", "HEAD^{tree}").strip()
+    merged = repo.git("commit-tree", tree, "-p", "HEAD", "-p", "HEAD~1", "-m", "merge").strip()
+    assert not merge.only_reference_images(merged)
+
+
+@pytest.mark.parametrize(
+    ("urteile", "message"),
+    [
+        (["ja"], None),
+        (["nein"], "ist nein"),  # auch ein nein gilt weiter
+        (["ja", "ja"], "2 Gate-Marker"),
+    ],
+)
+def test_gate_urteil_vor_einem_bild_commit(
+    merge: Any,
+    repo: Repo,
+    monkeypatch: pytest.MonkeyPatch,
+    urteile: list[str],
+    message: str | None,
+) -> None:
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    monkeypatch.setattr(merge, "GATE_AUTHORS", ("gate",))
+    monkeypatch.setattr(merge, "WORKSHOP_PATHS", (".github/",))
+    repo.write("web/page.ts", "c = 2\n")
+    judged = repo.commit()
+    repo.write(IMAGE, "neu\n")
+    head = repo.commit()
+    text = "## Geprüft\nDiff gelesen, Tests ausgeführt, Bilder gesehen\n"
+    comments = [
+        {
+            "author": {"login": "gate"},
+            "body": f"<!-- werkstatt-gate v1 sha={judged} urteil={u} -->\n{text}",
+        }
+        for u in urteile
+    ]
+    monkeypatch.setattr(merge, "gh_json", lambda *args: {"comments": comments})
+    if message is None:
+        merge.g8_gate("1", head, "bau", ["web/page.ts", IMAGE])
+    else:
+        with pytest.raises(merge.Red, match=message):
+            merge.g8_gate("1", head, "bau", ["web/page.ts", IMAGE])
+
+
 @pytest.mark.parametrize(
     ("name", "conclusion", "steps", "red"),
     [

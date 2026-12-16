@@ -32,7 +32,7 @@ bricht beim ersten Fehlschlag ab; die Meldung nennt den Punkt.
 | G-5 | Jeder Pflicht-Check meldet ein **Lebenszeichen** mit Zahl > 0 (Tests gesammelt, Dateien geprüft). | Ein Wächter, der nichts geprüft hat |
 | G-6 | Der letzte Lauf auf `main` ist grün. Steht `main` rot, mergt das Skript nur PRs mit dem Label `nacharbeit`. Mit Stufen müssen der Push-Lauf zum Kopf von `main` (abgeschlossen, nicht nur angelaufen) und der letzte Volllauf je für sich grün sein, der Volllauf höchstens zwei Tage alt. | Aufbau auf einem kaputten Stand |
 | G-7 | **Werkstatt-PR:** (a) Ändert ein PR eine Datei der Werkstatt-Pfadliste (Workflows, Wächter, Listen, Merge-Skript), ändert er keine andere. (b) Eine Lockerung geht nur in einem Werkstatt-PR mit **genau einem** neuen Eintrag in der Abweichungsliste (gelockerte Stelle, welcher Fehler wieder möglich wird, Grund, Ersatz). (c) Ein Wert, den eine Entscheidung festlegt, ist nie so lockerbar. (d) Rechte, Agents und Hooks mergt das Skript nie. | Lockerung, die mit dem Code landet, der sie braucht; Lockerung ohne Begründung |
-| G-8 | **Gate:** Zur PR-Kopf-SHA steht genau ein Gate-Marker, er sagt „ja" und hat einen Prüfumfang mit echtem Inhalt (nicht nur Satzzeichen oder Markup), stammt von einem Konto der Erlaubnisliste der Gate-Autoren, **und** im PR stehen über alle SHAs höchstens ein „nein". Zwei Marker zur selben SHA sind rot. Ausgenommen nur Dependabot-PRs (Login `dependabot[bot]` oder `app/dependabot`) außerhalb der Werkstatt-Pfadliste. | Ein PR, dessen Prüfung „nein" sagte oder nie lief; Neulauf bis „ja" |
+| G-8 | **Gate:** Zur PR-Kopf-SHA (wenn eingeschaltet: zum letzten Commit vor reinen Soll-Bild-Commits) steht genau ein Gate-Marker, er sagt „ja" und hat einen Prüfumfang mit echtem Inhalt (nicht nur Satzzeichen oder Markup), stammt von einem Konto der Erlaubnisliste der Gate-Autoren, **und** im PR stehen über alle SHAs höchstens ein „nein". Zwei Marker zur selben SHA sind rot. Ausgenommen nur Dependabot-PRs (Login `dependabot[bot]` oder `app/dependabot`) außerhalb der Werkstatt-Pfadliste. | Ein PR, dessen Prüfung „nein" sagte oder nie lief; Neulauf bis „ja" |
 
 **Nach dem Merge** läuft dieselbe Pipeline auf `main`. Sie prüft zusätzlich jeden neuen Commit der
 First-Parent-Linie: Er muss ein Merge-Commit mit der Zeile `Gemergt-durch: merge-gruen <sha>` sein
@@ -91,6 +91,22 @@ läuft ohnehin. Ein Urteil ohne Wirkung wäre ein Nachweis ohne Wirkung auf das 
 **SHA-Bindung:** Das Urteil gilt für genau eine SHA. Ein neuer Push macht es wertlos. Ein
 LLM-Urteil ist nicht reproduzierbar; es gilt als Artefakt der SHA, und pro SHA zählt genau ein
 Marker.
+
+**Einzige Ausnahme, Vorgabe aus: reine Soll-Bild-Commits.** Das Gate sagt „ja“, dann kommen nur noch die
+abgenommenen Bilder dazu, und das Urteil verfällt, obwohl sich am Code nichts änderte. Mit
+`REFERENCE_IMAGES` im Merge-Skript gilt es weiter, wenn **jeder** Commit danach ausschließlich Dateien
+dieses Musters hinzufügt oder ändert. Das Skript prüft das selbst, je Commit am Diff: Ein Merge, eine
+Löschung, ein Symlink oder eine einzige andere Datei beendet die Ausnahme. Ein „nein“ gilt genauso
+weiter. Die Pflicht-Checks laufen trotzdem am neuen Kopf (G-1), `bildvergleich` eingeschlossen.
+
+- **Reihenfolge:** erst `main` nachziehen, dann Gate, dann Bilder. Ein Merge von `main` nach dem „ja“
+  macht das Urteil ungültig wie bisher.
+- **G-4 bleibt.** Sind die Bilder Sperrpfad (Empfehlung, [git-und-dod.md](git-und-dod.md)), ist der PR
+  ohnehin rot, und die Ausnahme ändert nichts.
+- **Grenze:** Das Skript sieht, dass nur Bilder kamen, nicht, dass ein Mensch sie abgenommen hat. Wer sie
+  nicht sperrt und die Ausnahme einschaltet, entscheidet das bewusst und hält es im ADR fest.
+- **Feuert-Nachweis:** nach dem „ja“ ein Commit nur mit Bildern → geht durch; Bild und Codezeile, oder
+  Code-Commit unter einem Bild-Commit → Merge verweigert.
 
 **Die Regel „zwei Nein":** Ein „nein" zur Kopf-SHA ist rot — beheben, neuer Push, neues Urteil. Ab
 dem zweiten „nein" im selben PR ist der PR rot, auch wenn danach ein „ja" kommt. Kein Neulauf bis

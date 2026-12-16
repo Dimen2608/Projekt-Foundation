@@ -57,6 +57,9 @@ LOCKED_PATHS = re.compile(
 # Weitere einzelne Dateien des Projekts per Entscheidung, z. B. eine Token-Datei, die ein
 # Bildvergleich byte-gleich verlangt. Regeldatei und jede CLAUDE.md deckt LOCKED_PATHS ab.
 LOCKED_FILES: tuple[str, ...] = ()
+# Soll-Bilder, die das Gate-Ja ueberdauern duerfen, z. B. re.compile(r"^tests/bilder/.+\.png$").
+# None: Jeder neue Commit braucht ein neues Urteil. Siehe reference/gruen-und-gate.md.
+REFERENCE_IMAGES: re.Pattern[str] | None = None
 LOCKED_DIRS = (
     ":(icase).claude/agents",
     ":(icase).claude/hooks",
@@ -319,6 +322,30 @@ def scope_is_filled(body: str) -> bool:
     return len(re.findall(r"[^\W_]", match.group(1))) >= MIN_SCOPE_CHARS
 
 
+def only_reference_images(commit: str) -> bool:
+    """Aendert dieser Commit nur Soll-Bilder? Ein Merge, eine Loeschung oder ein Symlink: nein."""
+    if REFERENCE_IMAGES is None or len(run("git", "log", "-1", "--format=%P", commit).split()) != 1:
+        return False
+    raw = run("git", "diff", "--raw", "--no-renames", "-z", f"{commit}^", commit).split("\0")
+    changes = list(zip(raw[0::2], raw[1::2], strict=False))  # ":alt neu sha sha Art", Pfad
+    for meta, path in changes:
+        old, new, _, _, kind = meta.lstrip(":").split()
+        regular = new == "100644" and old in ("000000", "100644")
+        if kind not in ("A", "M") or not regular or not REFERENCE_IMAGES.search(path):
+            return False
+    return bool(changes)
+
+
+def judged_commit(sha: str, marked: set[str]) -> str:
+    """Juengster Commit mit Urteil, wenn danach nur Soll-Bilder kamen; sonst der PR-Kopf."""
+    commit = sha
+    while commit not in marked:
+        if not only_reference_images(commit):
+            return sha
+        commit = run("git", "rev-parse", f"{commit}^").strip()
+    return commit
+
+
 def g8_gate(pr: str, sha: str, author: str, files: list[str]) -> None:
     if author in DEPENDABOT_LOGINS and not any(is_workshop(f) for f in files):
         return
@@ -335,12 +362,13 @@ def g8_gate(pr: str, sha: str, author: str, files: list[str]) -> None:
         verdicts.append((match.group(1), match.group(2), comment["body"]))
     if sum(1 for _, verdict, _ in verdicts if verdict == "nein") >= 2:
         raise Red("G-8: zweites Gate-nein im PR -- PR bleibt ungemergt, naechster Block")
-    at_head = [v for v in verdicts if v[0] == sha]
+    judged = judged_commit(sha, {v[0] for v in verdicts})
+    at_head = [v for v in verdicts if v[0] == judged]
     if len(at_head) != 1:
-        raise Red(f"G-8: {len(at_head)} Gate-Marker zur Kopf-SHA, verlangt genau einer")
+        raise Red(f"G-8: {len(at_head)} Gate-Marker zu {judged}, verlangt genau einer")
     _, verdict, body = at_head[0]
     if verdict != "ja":
-        raise Red("G-8: Gate-Urteil zur Kopf-SHA ist nein")
+        raise Red(f"G-8: Gate-Urteil zu {judged} ist nein")
     if not scope_is_filled(body):
         raise Red("G-8: Gate-Urteil ohne Pruefumfang")
 
