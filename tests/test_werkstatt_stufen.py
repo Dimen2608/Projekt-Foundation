@@ -92,7 +92,8 @@ class Repo:
         """Mergt pr nach main; liefert den Stand vorher und den Merge-Commit."""
         self.git("switch", "-q", "main")
         before = self.git("rev-parse", "HEAD")
-        self.git("merge", "-q", "--no-ff", "-m", "merge", "pr")
+        note = f"Gemergt-durch: merge-gruen {self.git('rev-parse', 'pr')}"
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "-m", note, "pr")
         return before, self.git("rev-parse", "HEAD")
 
 
@@ -198,6 +199,17 @@ def test_unersetzte_platzhalter_ergeben_l(repo: Repo) -> None:
     assert _stage(_load("stufe")).stage == "L"
 
 
+@pytest.mark.parametrize("table", ["CRITICAL_PATHS", "NEUTRAL_PATHS", "TEST_PATHS", "TEST_GROUPS"])
+def test_ein_vergessener_platzhalter_genuegt_fuer_l(
+    stufe: Any, monkeypatch: pytest.MonkeyPatch, table: str
+) -> None:
+    """Ohne CRITICAL_PATHS waere eine Migration sonst still S."""
+    change = [stufe.Change("src/app.py", "M", 1)]
+    assert stufe.classify(change).stage == "S"
+    monkeypatch.setattr(stufe, table, getattr(_load("stufe"), table))
+    assert stufe.classify(change).stage == "L"
+
+
 # --- Was entfaellt, wird nachgeholt -------------------------------------------------------------
 
 
@@ -251,6 +263,15 @@ def test_push_mit_zwei_merges_faehrt_alles(stufe: Any, repo: Repo) -> None:
     _, second = repo.merge()
     assert stufe.for_push(first, second)["entfaellt"] != []
     assert stufe.for_push(before, second)["entfaellt"] == []
+
+
+def test_merge_ohne_vermerk_faehrt_alles(stufe: Any, repo: Repo) -> None:
+    """Am Merge-Skript vorbei gemergt: Dass der PR gruen war, ist nicht belegt."""
+    repo.write("src/app.py", "a = 2\n")
+    repo.commit()
+    before, _ = repo.merge()
+    repo.git("commit", "-q", "--amend", "-m", "merge")
+    assert stufe.for_push(before, repo.git("rev-parse", "HEAD"))["entfaellt"] == []
 
 
 def test_ci_ausgabe(
@@ -411,6 +432,7 @@ def _history(
         (("success", 1), ("success", 72), "kein aktueller Volllauf"),
         (("success", 1), None, "kein aktueller Volllauf"),
         (("failure", 1), ("success", 5), "main ist rot"),
+        (("failure", 5), ("success", 1), "main ist rot"),  # Volllauf ohne merge-vermerk
     ],
 )
 def test_rotes_main_mit_stufen(
@@ -429,9 +451,27 @@ def test_rotes_main_mit_stufen(
 def test_gruenes_main_mit_stufen(merge: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(merge, "gh_json", _history(("success", 1), ("success", 5)))
     merge.g6_main_green([])
-    # Ein spaeterer gruener Volllauf hebt einen roten Push-Lauf auf.
-    monkeypatch.setattr(merge, "gh_json", _history(("failure", 5), ("success", 1)))
-    merge.g6_main_green([])
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_roter_check_verschwindet_nicht_hinter_gleichnamigem(
+    merge: Any, monkeypatch: pytest.MonkeyPatch, order: int
+) -> None:
+    pairs: list[tuple[str, str | None]] = [
+        ("tests", "failure"),
+        ("tests", "success"),
+        ("web", "skipped"),
+        ("web", "success"),
+    ]
+    pairs += [("offen", None), ("offen", "success")]
+    runs = [{"name": name, "conclusion": result} for name, result in pairs][::order]
+    data = {"total_count": len(runs), "check_runs": runs}
+    monkeypatch.setattr(merge, "gh_json", lambda *args: data)
+    found = {name: check["conclusion"] for name, check in merge.check_runs("abc").items()}
+    assert found == {"tests": "failure", "web": "success", "offen": None}
+    data["total_count"] = 101
+    with pytest.raises(merge.Red, match="unvollstaendig"):
+        merge.check_runs("abc")
 
 
 def test_ohne_stufen_bleibt_alles_beim_alten(merge: Any, monkeypatch: pytest.MonkeyPatch) -> None:

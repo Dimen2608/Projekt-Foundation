@@ -18,7 +18,7 @@ in S und in M brauchte rund 17 Minuten. Zwei Läufe sind kein Trend, und L blieb
 
 | Stufe | Wann (alles aus dem Diff) | CI im PR | Gate |
 | --- | --- | --- | --- |
-| **S** | Kleine Nacharbeit: höchstens 8 Dateien und 300 Zeilen, eine Seite, kein kritischer Pfad, keine neue oder entfernte Produktdatei, keine Binärdatei | nach Seite | verkürzt: ohne Redundanz, tote Pfade, Abstraktionshöhe; „Test belegt die Änderung“ bleibt |
+| **S** | Kleine Nacharbeit: höchstens 8 Dateien und 300 Zeilen, höchstens eine Seite, kein kritischer Pfad, keine neue oder entfernte Produktdatei, keine Binärdatei | nach Seite; nur neutrale Pfade: ohne Vertrags- und Oberflächentests | verkürzt: ohne Redundanz, tote Pfade, Abstraktionshöhe; „Test belegt die Änderung“ bleibt |
 | **M** | Eine Seite, höchstens 2.500 Zeilen, kein kritischer Pfad | nach Seite | voll |
 | **L** | Beide Seiten, Migration oder anderer kritischer Pfad, zu groß, leer, **oder ein Pfad ohne eindeutige Zuordnung** | alles | voll |
 
@@ -33,15 +33,18 @@ nachholen lässt.
 2. **Das Merge-Skript rechnet neu.** Ist die Stufe höher als im CI-Lauf oder ist eine Seite
    dazugekommen, ist der PR rot (G-1). Ein Pflicht-Check darf nur `skipped` sein, wenn er nach dieser
    Rechnung entfällt; ein fehlender Check bleibt rot.
-3. **Im Zweifel die volle Prüfung.** Unbekannter Pfad, unersetzter Platzhalter, leerer Diff: L.
+3. **Im Zweifel die volle Prüfung.** Unbekannter Pfad, ein einziger unersetzter Platzhalter,
+   leerer Diff: L.
    Eine Umbenennung zählt am alten und am neuen Pfad. Ein Job oder Test ohne Einordnung läuft immer:
    Die Tabellen nennen nur, was entfallen darf.
 4. **Was entfällt, wird nachgeholt.** Entfallene **Jobs** fährt der Push-Lauf auf `main`, entfallene
-   **Tests** der Nachtlauf, der immer alles fährt. Der Push-Lauf lässt nur weg, was am selben Baum
-   schon lief; trägt `main` einen anderen Baum oder mehrere Merges, fährt er alles. So fehlt kein
+   **Tests** der Nachtlauf, der alle Prüfjobs fährt. Der Push-Lauf lässt nur weg, was am selben Baum
+   schon grün lief; fehlt der Vermerk des Merge-Skripts, trägt `main` einen anderen Baum oder mehrere
+   Merges, fährt er alles. So fehlt kein
    Pflicht-Check in allen Läufen.
 5. **Ohne Volllauf kein Merge.** Ist der letzte Volllauf rot oder älter als zwei Tage, mergt das
-   Skript nur `nacharbeit` (G-6). Sonst deckte ein grüner Push-Lauf einen roten Nachtlauf zu. Nach der
+   Skript nur `nacharbeit` (G-6). Push-Lauf und Volllauf müssen je für sich grün sein:
+   Keiner deckt den anderen zu, denn `merge-vermerk` läuft nur beim Push. Nach der
    Behebung den Volllauf von Hand starten (`workflow_dispatch`), nicht auf die Nacht warten.
 6. **Feste Querkanten.** Vertragstests laufen bei jeder Server-Änderung, Oberflächentests bei jeder
    Web-Änderung, auch in S. Sie fangen, was die Trennung nach Seiten übersieht.

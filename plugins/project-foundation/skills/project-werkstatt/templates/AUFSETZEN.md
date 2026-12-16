@@ -56,7 +56,8 @@
       das geschieht als letzter Setup-Commit in Abschnitt 6.
 - [ ] [B] Pflicht-Check-Liste, Skip-Erlaubnisliste, Abweichungsliste, Werkstatt-Pfadliste.
 - [ ] [M] Stufen S/M/L: ja oder nein, mit Messung (`reference/stufen.md`). Bei kurzer CI nein; dann
-      in `pr.yml` den Job `stufe`, jedes `if:` darauf, `tests_aus` und den Zeitplan streichen.
+      in `pr.yml` den Job `stufe`, jedes `needs: stufe` und `if:` darauf, `tests_aus`, `schedule` und
+      `workflow_dispatch` streichen.
 - [ ] [B] Nur mit Stufen: `stufe.py` unter `{{STUFE_SKRIPT_PFAD}}` mit Pfadklassen und Tabellen, dazu
       in den kritischen Pfaden und der Werkstatt-Pfadliste; `stufe` in der Pflicht-Check-Liste;
       `STAGE_SCRIPT` im Merge-Skript gesetzt; Volllauf einmal von Hand gestartet und grün.

@@ -98,7 +98,15 @@ def large(reason: str) -> Result:
     return Result("L", sorted(SIDES), reason)
 
 
+def has_placeholder() -> bool:
+    """Ein vergessener Platzhalter, etwa in CRITICAL_PATHS, wuerde sonst still kuerzen."""
+    prefixes = [NEUTRAL_PATHS, CRITICAL_PATHS, TEST_PATHS, tuple(TEST_GROUPS), *SIDES.values()]
+    return any("{{" in prefix for group in prefixes for prefix in group)
+
+
 def classify(changed: list[Change]) -> Result:
+    if has_placeholder():
+        return large("Platzhalter nicht ersetzt")
     if not changed:
         return large("leerer Diff")
     sides: set[str] = set()
@@ -152,12 +160,18 @@ def for_pull_request(base: str, head: str) -> dict[str, object]:
 
 
 def for_push(before: str, head: str) -> dict[str, object]:
-    """Nur die im PR entfallenen Jobs, wenn main genau den geprueften Baum traegt. Sonst alles."""
+    """Nur die im PR entfallenen Jobs, wenn das Merge-Skript genau diesen Baum gemergt hat.
+
+    Ohne seinen Vermerk ist nicht belegt, dass der PR-Lauf gruen war: dann alles.
+    """
     parents = git("rev-list", "--parents", "-n", "1", head).split()[1:]
     if len(parents) != 2 or parents[0] != before:
         return report(large("kein einzelner Merge"), [], [])
     if git("rev-parse", f"{head}^{{tree}}") != git("rev-parse", f"{parents[1]}^{{tree}}"):
         return report(large("Baum weicht vom PR-Kopf ab"), [], [])
+    message = git("log", "-1", "--format=%B", head).splitlines()
+    if f"Gemergt-durch: merge-gruen {parents[1]}" not in message:
+        return report(large("Merge ohne Vermerk des Merge-Skripts"), [], [])
     result = classify(changes(parents[0], parents[1]))
     if result.stage == "L":
         return report(result, [], [])

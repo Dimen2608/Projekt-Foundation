@@ -26,7 +26,8 @@ wird.
 3. **Das Merge-Skript rechnet neu** und lehnt eine gestiegene Stufe ab. G-1 bekommt genau eine
    Ausnahme: `skipped` ist zulässig für Checks, die nach der neuen Rechnung entfallen.
 4. **Nachholen ist Teil der Regel.** Jobs im Push-Lauf auf `main`, Tests im Nachtlauf. G-6 verlangt bei
-   eingeschalteten Stufen zusätzlich einen grünen Volllauf, höchstens zwei Tage alt.
+   eingeschalteten Stufen zusätzlich einen grünen Volllauf, höchstens zwei Tage alt. Keiner der beiden
+   Läufe deckt den anderen zu. Ohne Vermerk des Merge-Skripts fährt der Push-Lauf alles.
 5. **Gekürzt wird das Gate nur in S**, nie die Umsetzer-Kette. „Test belegt die Änderung“ steht jetzt
    ausdrücklich in Prüfpunkt 5 des Gates und gilt in jeder Stufe.
 6. **Optional, Vorgabe aus.** `STAGE_SCRIPT` ist leer, und der CI-Job fährt alles, solange das Skript

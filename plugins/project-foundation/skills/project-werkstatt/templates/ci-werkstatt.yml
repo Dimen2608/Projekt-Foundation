@@ -13,8 +13,8 @@
 #
 # Stufen (optional, ADR-0023, reference/stufen.md): Der Job "stufe" rechnet aus dem Diff, welche
 # Jobs und Testgruppen entfallen. Solange {{STUFE_SKRIPT_PFAD}} nicht auf main liegt, laeuft alles.
-# Ohne Stufen: den Job, jedes "needs: stufe" und jedes "if:" mit needs.stufe, den Zeitplan und
-# tests_aus streichen. Jeder Job mit diesem "if:" heisst wie sein Eintrag in CHECKS (stufe.py).
+# Ohne Stufen: den Job, jedes "needs: stufe" und jedes "if:" mit needs.stufe, schedule,
+# workflow_dispatch und tests_aus streichen. Jeder Job mit diesem "if:" heisst wie sein Eintrag in CHECKS (stufe.py).
 #
 # Offen: konkrete Werkzeuge je Job, Erkennung von Lockerungen in Workflow-Dateien, Zeitbudget.
 
@@ -24,7 +24,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Volllauf: faehrt immer alles und holt die Tests nach, die in S und M entfielen. Von Hand
+  # Volllauf: faehrt alles ausser merge-vermerk (nur beim Push) und holt die Tests nach, die in S und M entfielen. Von Hand
   # startbar, damit ein roter Nachtlauf nach der Behebung nicht bis zur naechsten Nacht sperrt.
   schedule:
     - cron: "17 2 * * *"

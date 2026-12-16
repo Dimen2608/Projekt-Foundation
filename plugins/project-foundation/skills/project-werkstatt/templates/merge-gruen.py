@@ -111,7 +111,21 @@ def changed_files(pr: str, sha: str) -> list[str]:
 def check_runs(sha: str) -> dict[str, dict[str, object]]:
     data = gh_json("api", f"repos/{REPO_SLUG}/commits/{sha}/check-runs?per_page=100")
     assert isinstance(data, dict)
-    return {r["name"]: r for r in data["check_runs"]}
+    if data["total_count"] > len(data["check_runs"]):
+        raise Red(f"G-1: mehr als {len(data['check_runs'])} Check-Runs, Liste unvollstaendig")
+    # Derselbe Name kann mehrfach vorkommen, etwa durch workflow_dispatch auf dem PR-Branch. Rot
+    # oder offen schlaegt gruen; die Reihenfolge der API entscheidet nicht.
+    rank = {"skipped": 0, "success": 1}
+
+    def badness(check: dict[str, object]) -> int:
+        return rank.get(str(check["conclusion"]), 2)
+
+    worst: dict[str, dict[str, object]] = {}
+    for check in data["check_runs"]:
+        known = worst.get(check["name"])
+        if known is None or badness(check) > badness(known):
+            worst[check["name"]] = check
+    return worst
 
 
 def compute_stage(sha: str) -> dict[str, object]:
@@ -227,15 +241,14 @@ def g6_main_green(labels: list[str]) -> None:
     latest = last_run("push") if STAGE_SCRIPT else last_run()
     if STAGE_SCRIPT:
         # Der Push-Lauf nach S und M holt nur Jobs nach. Entfallene Tests faehrt erst der Volllauf:
-        # Fehlt er oder ist er rot, deckt ein gruener Push-Lauf das nicht zu.
+        # Fehlt er oder ist er rot, deckt ein gruener Push-Lauf das nicht zu. Umgekehrt auch nicht:
+        # merge-vermerk laeuft nur beim Push. Beide muessen fuer sich gruen sein.
         full = last_run("schedule", "workflow_dispatch")
         oldest = datetime.now(UTC) - FULL_RUN_MAX_AGE
         if full is None or datetime.fromisoformat(full["createdAt"]) < oldest:
             raise Red("G-6: kein aktueller Volllauf auf main -- von Hand starten")
         if full["conclusion"] != "success":
             raise Red("G-6: letzter Volllauf auf main ist rot -- nur PRs mit Label nacharbeit")
-        if latest and latest["createdAt"] < full["createdAt"]:
-            latest = full
     if latest and latest["conclusion"] != "success":
         raise Red("G-6: main ist rot -- nur PRs mit Label nacharbeit")
 
