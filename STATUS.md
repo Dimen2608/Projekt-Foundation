@@ -40,7 +40,7 @@ Keine.
 | format (`ruff format --check .`) | ok | 2026-12-16 |
 | lint (`ruff check .`) | ok | 2026-12-16 |
 | typecheck (`mypy`) | ok | 2026-12-16 |
-| test (`pytest`) | ok — 128 Tests | 2026-12-16 |
+| test (`pytest`) | ok — 130 Tests | 2026-12-16 |
 | build | n/a — kein Artefakt (ADR-0006) | — |
 
 ## Foundation-Validierung

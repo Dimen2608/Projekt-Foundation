@@ -123,7 +123,7 @@ Interview, **eine Frage nach der anderen, je mit Empfehlung**. Ergebnis ist
    und wird gemergt, ein Draft vorher auf „ready“ gestellt. Gab es beim Nachziehen Konflikte, prüft das
    Tor erneut. Laufende Nummern (Migrationen, ADRs) vergibt erst dieser Platz, nie der Bau.
 2. Wer fertig ist und nicht Platz 1 hat, meldet Kopf und Urteil und wartet am eigenen Stand, ohne
-   `main` zu holen. Sonst kostet jeder Merge jeden anderen einen CI-Lauf.
+   `main` zu holen (Ausnahme: nach einem Einspielfenster der Werkstatt, lokal und ohne Push). Sonst kostet jeder Merge jeden anderen einen CI-Lauf.
 3. Erst wenn der Lauf auf `main` grün ist, bekommt der nächste Platz seinen Auftrag. Ist er rot,
    bekommt die Reparatur Platz 1.
 4. **Vorlauf:** Wer wartet, bereitet seinen nächsten Block vor, wenn dieser nicht vom wartenden abhängt

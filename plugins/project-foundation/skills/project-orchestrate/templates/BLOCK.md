@@ -36,7 +36,8 @@ Pflicht: Der Text muss auch eine Session führen, die sich gerade geleert hat.
 3. Du mergst nicht, auch nicht auf Platz 1 der Merge-Reihe; `<mit Werkstatt: nur über deren
    Merge-Skript>`. Nie `bypassPermissions`, nichts außerhalb der Umfangsgrenze.
 4. `<Ohne Werkstatt: Draft-PR öffnen. Mit Werkstatt: PR nach deren Regeln, kein Draft.>` `main` erst
-   nachziehen, wenn ich dir Platz 1 der Merge-Reihe gebe. `<Vorlauf: keinen PR öffnen, bis ich es
+   nachziehen, wenn ich dir Platz 1 der Merge-Reihe gebe, oder lokal ohne Push, wenn ich ein
+   Einspielfenster melde. `<Vorlauf: keinen PR öffnen, bis ich es
    sage; Platz 1 für den wartenden Block geht vor.>`
 5. Am Ende `VOLLZUG <ID>` in drei Zeilen: Ergebnis, Commit oder PR, Tor-Urteil mit Rundenzahl.
    `<Kann der Orchestrator dein Transkript nicht lesen: dazu die Abnahmebefehle mit Ausgabe, die

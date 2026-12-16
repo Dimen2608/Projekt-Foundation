@@ -61,14 +61,17 @@ gh run rerun <run-id> --job <databaseId>
 GitHub startet die davon abhängigen Jobs mit, grüne bleiben stehen. Vorher im Protokoll nachsehen: Steht
 dort ein gescheiterter Test, ist es kein Abbruch. **Ein roter Test bleibt rot:** Wer ihn neu startet, bis er
 grün ist, hat nichts geprüft. Das Merge-Skript liest deshalb die früheren Versuche nach und verweigert,
-wenn ein Pflicht-Check dort an einem Schritt gescheitert oder in die Zeitgrenze gelaufen ist. Dann hilft
+wenn ein Pflicht-Check dort an einem Schritt gescheitert oder in die Zeitgrenze gelaufen ist
+(GitHub meldet die als `cancelled`, erst die Annotation nennt sie). Dann hilft
 nur ein neuer Commit. Das trifft auch den Fehlalarm (wackliger Test, Paketserver nicht erreichbar):
 Den behebt man, statt ihn wegzustarten.
 
 **Grenzen:** Wird ein Lauf abgebrochen, nachdem ein Test schon gescheitert ist, aber bevor sein Schritt
 endet, sieht die API nur den Abbruch; dann zählt der Blick ins Protokoll. Auf `main` prüft das Skript
-frühere Versuche nicht. Dass ein verlorener Runner als `failure` ohne gescheiterten Schritt erscheint,
-ist eine Annahme, bis die Probe läuft. Feuert-Nachweis: Test rot, Job neu gestartet und grün → Merge
+frühere Versuche nicht. Ein Sammel-Job mit `if: always()` scheitert nach einem verlorenen Runner an einem
+eigenen Schritt und bleibt deshalb rot; dann hilft ein neuer Commit. Ein verlorener Runner selbst erscheint
+als `failure` ohne Schritte (gemessen 2026-12-16 an öffentlichen Läufen) und zählt als Abbruch.
+Feuert-Nachweis: Test rot, Job neu gestartet und grün → Merge
 verweigert; Job abgebrochen, neu gestartet und grün → geht durch.
 
 ## Wächter gegen aufgeweichte Tests

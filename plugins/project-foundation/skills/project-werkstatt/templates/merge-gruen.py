@@ -37,6 +37,7 @@ import re
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 REPO_SLUG = "{{REPO_SLUG}}"  # owner/name
 REQUIRED_CHECKS_FILE = "{{PFLICHT_CHECK_LISTE}}"  # Datei im Repo, ein Check-Name je Zeile
@@ -60,6 +61,8 @@ LOCKED_FILES: tuple[str, ...] = ()
 # Soll-Bilder, die das Gate-Ja ueberdauern duerfen, z. B. re.compile(r"^tests/bilder/.+\.png$").
 # None: Jeder neue Commit braucht ein neues Urteil. Siehe reference/gruen-und-gate.md.
 REFERENCE_IMAGES: re.Pattern[str] | None = None
+# --ignore-submodules=none: Sonst verschweigt `ignore = all` in .gitmodules einen neuen Stand.
+DIFF = ("--no-renames", "--ignore-submodules=none", "-z")
 LOCKED_DIRS = (
     ":(icase).claude/agents",
     ":(icase).claude/hooks",
@@ -107,7 +110,7 @@ def changed_files(pr: str, sha: str) -> list[str]:
         raise Red(f"G-2: PR-Kopf hat sich bewegt ({sha} gegen geholt {fetched}) -- neu starten")
     # -z: Ohne das maskiert git Pfade mit Umlauten in Anfuehrungszeichen, und ein Sperrpfad-Muster
     # mit ^ greift nicht mehr.
-    diff = run("git", "diff", "--no-renames", "--name-only", "-z", f"origin/main...{sha}")
+    diff = run("git", "diff", *DIFF, "--name-only", f"origin/main...{sha}")
     return [path for path in diff.split("\0") if path]
 
 
@@ -170,12 +173,24 @@ def g1_checks(runs: dict[str, dict[str, object]], may_skip: object = ()) -> None
             raise Red(f"G-1: Pflicht-Check {name!r} ist {conclusion!r}, nicht success")
 
 
+def was_red(job: dict[str, Any]) -> bool:
+    """Gescheitert, nicht nur abgebrochen? Ein verlorener Runner hat keinen roten Schritt."""
+    if any(step["conclusion"] == "failure" for step in job.get("steps") or []):
+        return True
+    if job["conclusion"] != "cancelled":
+        return bool(job["conclusion"] == "timed_out")
+    # Die Zeitgrenze meldet GitHub als `cancelled`; nur die Annotation verraet sie. Ein haengender
+    # Test ist ein Fund, kein Abbruch.
+    notes = gh_json("api", f"repos/{REPO_SLUG}/check-runs/{job['id']}/annotations")
+    assert isinstance(notes, list)
+    return any("maximum execution time" in (note["message"] or "") for note in notes)
+
+
 def g1_reruns(sha: str) -> None:
     """Ein roter Pflicht-Check bleibt rot, auch wenn ein Neustart auf derselben SHA gruen wird.
 
     Neu starten darf man nur nach einem Abbruch. Die API zeigt am Commit nur den letzten Versuch,
-    deshalb liest das Skript die frueheren nach. Ein verlorener Runner meldet `failure` ohne
-    gescheiterten Schritt; das zaehlt als Abbruch.
+    deshalb liest das Skript die frueheren nach.
     """
     required = required_checks()
     data = gh_json("api", f"repos/{REPO_SLUG}/actions/runs?head_sha={sha}&per_page=100")
@@ -190,8 +205,7 @@ def g1_reruns(sha: str) -> None:
             if page["total_count"] > len(page["jobs"]):
                 raise Red("G-1: zu viele Jobs im Lauf, Liste unvollstaendig")
             for job in page["jobs"]:
-                failed_step = any(s["conclusion"] == "failure" for s in job.get("steps") or [])
-                if job["name"] in required and (failed_step or job["conclusion"] == "timed_out"):
+                if job["name"] in required and was_red(job):
                     raise Red(
                         f"G-1: {job['name']!r} war in Versuch {attempt} rot, ein Neustart hebt "
                         "das nicht auf -- beheben, neuer Commit"
@@ -326,12 +340,13 @@ def only_reference_images(commit: str) -> bool:
     """Aendert dieser Commit nur Soll-Bilder? Ein Merge, eine Loeschung oder ein Symlink: nein."""
     if REFERENCE_IMAGES is None or len(run("git", "log", "-1", "--format=%P", commit).split()) != 1:
         return False
-    raw = run("git", "diff", "--raw", "--no-renames", "-z", f"{commit}^", commit).split("\0")
+    raw = run("git", "diff", *DIFF, "--raw", f"{commit}^", commit).split("\0")
     changes = list(zip(raw[0::2], raw[1::2], strict=False))  # ":alt neu sha sha Art", Pfad
     for meta, path in changes:
-        old, new, _, _, kind = meta.lstrip(":").split()
+        # Modus 100644 vorher (oder neu) und nachher: kein Symlink, kein Submodul, keine Loeschung.
+        old, new = meta.lstrip(":").split()[:2]
         regular = new == "100644" and old in ("000000", "100644")
-        if kind not in ("A", "M") or not regular or not REFERENCE_IMAGES.search(path):
+        if not regular or not REFERENCE_IMAGES.search(path):
             return False
     return bool(changes)
 

@@ -516,6 +516,22 @@ def test_gate_ja_ueberdauert_nur_reine_soll_bilder(
     assert merge.judged_commit(head, {judged}) == (judged if carried else head)
 
 
+def test_submodul_hinter_ignore_all_beendet_die_ausnahme(
+    merge: Any, repo: Repo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    settings = '[submodule "lib"]\n\tpath = lib\n\turl = ./lib\n\tignore = all\n'
+    repo.write(".gitmodules", settings)
+    repo.git("add", "-A")
+    repo.git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},lib")
+    repo.git("commit", "-m", "submodul")
+    repo.write(IMAGE, "neu\n")
+    repo.git("add", IMAGE)
+    repo.git("update-index", "--cacheinfo", f"160000,{'2' * 40},lib")
+    repo.git("commit", "-m", "bild und submodul")
+    assert not merge.only_reference_images("HEAD")
+
+
 def test_geloeschtes_bild_merge_und_symlink_beenden_die_ausnahme(
     merge: Any, repo: Repo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -528,6 +544,8 @@ def test_geloeschtes_bild_merge_und_symlink_beenden_die_ausnahme(
     assert not merge.only_reference_images("HEAD")
     repo.git("rm", "-q", "--cached", IMAGE)
     repo.git("commit", "-m", "weg")
+    assert not merge.only_reference_images("HEAD")
+    repo.git("commit", "--allow-empty", "-m", "leer")
     assert not merge.only_reference_images("HEAD")
     tree = repo.git("rev-parse", "HEAD^{tree}").strip()
     merged = repo.git("commit-tree", tree, "-p", "HEAD", "-p", "HEAD~1", "-m", "merge").strip()
@@ -578,6 +596,7 @@ def test_gate_urteil_vor_einem_bild_commit(
         ("tests", "failure", ["success", "failure"], True),
         ("tests", "cancelled", ["failure", "cancelled"], True),  # erst rot, dann abgebrochen
         ("tests", "timed_out", ["cancelled"], True),
+        ("tests", "cancelled", ["success", None, "Zeitgrenze"], True),  # so meldet es GitHub
         ("tests", "cancelled", ["success", "cancelled"], False),
         ("tests", "failure", ["success", None], False),  # Runner verloren
         ("kein-pflicht-check", "failure", ["failure"], False),
@@ -591,12 +610,21 @@ def test_neustart_heilt_nur_einen_abbruch(
     steps: list[str | None],
     red: bool,
 ) -> None:
-    job = {"name": name, "conclusion": conclusion, "steps": [{"conclusion": s} for s in steps]}
+    late = "Zeitgrenze" in steps
+    job = {
+        "id": 70,
+        "name": name,
+        "conclusion": conclusion,
+        "steps": [{"conclusion": s} for s in steps if s != "Zeitgrenze"],
+    }
+    note = "The job has exceeded the maximum execution time of 30m0s"
 
     def fake(*args: str) -> object:
         if "head_sha=abc" in args[1]:
             runs = [{"id": 7, "run_attempt": 3}, {"id": 8, "run_attempt": 1}]
             return {"total_count": 2, "workflow_runs": runs}
+        if args[1].endswith("/check-runs/70/annotations"):
+            return [{"message": note if late else "The operation was canceled."}]
         assert "/runs/7/attempts/" in args[1] and "/attempts/3/" not in args[1]
         jobs = [job] if "/attempts/2/" in args[1] else []
         return {"total_count": len(jobs), "jobs": jobs}

@@ -98,7 +98,10 @@ legt der Mensch beim Aufsetzen fest):
 3. **Einspielen:** Der Mensch übernimmt, was er will, je Thema ein signierter Commit, alle in einem Push.
    Solange die Signatur-Ausnahme ausgesetzt ist, stattdessen ein PR, den er selbst mergt.
 4. **Proben:** die Feuert-Nachweise der geänderten Teile; bei einem Skill seine Auslöse-Evals.
-5. **Weiter:** erst nach grünem Lauf auf `main`. Offene PRs ziehen über die Merge-Reihe nach.
+5. **Weiter:** erst nach grünem Lauf auf `main`. Dann mergen der Haupt-Checkout und **jeder** Worktree
+   `origin/main` lokal, auch wer wartet oder im Vorlauf ist, **ohne Push** (kostet keine CI). Sonst ist G-4
+   für alle rot: Der Arbeitskopie-Abgleich vergleicht jeden Worktree. Gepusht wird wie immer erst auf
+   Platz 1 der Merge-Reihe.
 
 **Außer der Reihe** nur, wenn ein Gate, Hook oder Wächter fälschlich durchlässt oder den Bau ganz
 anhält. Bequemlichkeit ist kein Grund. **Grenze:** Den Termin prüft kein G-Punkt. Feuert-Nachweis keiner.

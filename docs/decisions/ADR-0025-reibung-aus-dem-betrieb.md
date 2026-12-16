@@ -42,7 +42,10 @@ Verworfen:
 - Ein wackliger Pflicht-Check hält den PR an, bis er behoben oder der PR einen neuen Commit hat. Das ist
   gewollt und kann zu Beginn bremsen.
 - Wer `merge-gruen.py` schon einsetzt, bekommt 3 und 6 erst mit der neuen Fassung der Vorlage.
-- Nicht an einem echten PR geprobt: der verlorene Runner (`failure` ohne gescheiterten Schritt) und das
-  Nachlesen früherer Versuche eines Laufs mit Neustart.
+- Die Form der API-Antworten (Zeitgrenze als `cancelled` mit Annotation, verlorener Runner als `failure`
+  ohne Schritte) ist an öffentlichen Läufen gemessen. Das Merge-Skript selbst lief damit noch nicht an
+  einem echten PR.
+- Nach einem Einspielfenster muss jeder Worktree `origin/main` lokal mergen, sonst macht der
+  Arbeitskopie-Abgleich (G-4) auch Platz 1 rot.
 - **Neu prüfen, wenn** das Neustart-Verbot mehr als einen PR je Woche anhält, ohne dass ein Fehler dahinter
   stand, oder wenn ein Bild-Commit eine Regression auf `main` gebracht hat.
