@@ -126,6 +126,11 @@ Interview, **eine Frage nach der anderen, je mit Empfehlung**. Ergebnis ist
    `main` zu holen. Sonst kostet jeder Merge jeden anderen einen CI-Lauf.
 3. Erst wenn der Lauf auf `main` grün ist, bekommt der nächste Platz seinen Auftrag. Ist er rot,
    bekommt die Reparatur Platz 1.
+4. **Vorlauf:** Wer wartet, bereitet seinen nächsten Block vor, wenn dieser nicht vom wartenden abhängt
+   und keine Datei mit ihm teilt. Vorbereiten heißt lesen, Fragen klären, Tests entwerfen und im eigenen
+   Worktree von `main` bauen, aber keinen PR öffnen: Der käme nur als weiterer in die Reihe. Höchstens
+   ein Vorlauf je Session. Bekommt der wartende Block Platz 1, hat er Vorrang: Vorlauf committen,
+   wechseln. Du vergibst den Vorlauf als eigenen `AUFTRAG` mit dem Wort „Vorlauf“ in der ersten Zeile.
 
 Danach abhängige Blöcke freigeben. Sind alle `done`, endet der Lauf mit dem Abschnitt „Abschluss“ im
 Blockplan.

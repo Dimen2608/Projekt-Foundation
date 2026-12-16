@@ -54,6 +54,8 @@ Geändertes mit „(neu)“, PRs als Link:
   keine Datei teilen.
 - **Merge-Reihe:** Gebaut wird parallel, nachgezogen und gemergt einzeln. Nur Platz 1 holt `main`, fährt
   die CI und mergt; der nächste erst, wenn `main` grün ist. Ist `main` rot, bekommt die Reparatur Platz 1.
+  Wer wartet, bekommt den nächsten Block als Vorlauf: vorbereiten und bauen ohne PR, nur wenn er keine
+  Datei mit dem wartenden teilt. Platz 1 geht immer vor.
 - **Kontingent:** Sagt {{NAME}} ein nahes Limit an oder steht ein Fenster bei 95 % (`get_usage`): keine
   neuen Aufträge ohne {{NAME}}s Wort.
 

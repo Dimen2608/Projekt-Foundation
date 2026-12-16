@@ -56,7 +56,9 @@ den Block.
 **GA-4 Merge-Reihe, ab zwei offenen PRs.** Gebaut wird parallel, nachgezogen und gemergt wird einzeln.
 Jeder Merge macht die übrigen PRs alt (G-3). Holen alle zugleich `main`, belegen sie die Runner, und
 nur einer davon wird mergefähig. Deshalb zieht nur der vorderste PR nach, fährt CI und Gate und mergt;
-der nächste folgt nach grünem Push-Lauf auf `main`. Wer wartet, bleibt am eigenen Stand. **Grenze:** Die
+der nächste folgt nach grünem Push-Lauf auf `main`. Wer wartet, bleibt am eigenen Stand
+und bereitet im eigenen Worktree den nächsten Block vor, wenn der keine Datei teilt und nicht abhängt;
+ein PR dafür öffnet erst nach dem Merge. **Grenze:** Die
 Reihe führt, wer die Blöcke vergibt; kein G-Punkt prüft sie, ein Verstoß kostet Laufzeit.
 Mit Stufen wartet G-6 zusätzlich auf den Push-Lauf zum Kopf von `main`, weil dort Pflicht-Checks nachlaufen.
 
