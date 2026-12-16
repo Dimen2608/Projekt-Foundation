@@ -5,6 +5,44 @@
 >
 > Neueste Einträge oben.
 
+## 2026-12-16 — Abgestufte Prüfung S/M/L, Doku-Abgleich (0.11.0)
+
+**Anlass**
+
+Auftrag des Auftraggebers: Repo auf den aktuellen Stand bringen und die abgestufte Prüfung aufnehmen,
+die sich in der Praxis seit Dezember bewährt.
+
+**Entschieden (ADR-0023)**
+
+`stufe.py` rechnet S, M oder L allein aus dem Diff, das Merge-Skript rechnet neu. Im Zweifel L. Was im
+PR entfällt, fährt der Push-Lauf (Jobs) oder der Nachtlauf (Tests) nach. Optional, Vorgabe aus. Dazu
+die Merge-Reihe GA-4. Beschreibung des Skills unverändert, keine Validator-Änderung.
+
+**Behoben**
+
+- Versionen liefen auseinander (Plugin 0.10.3, CLI 0.10.0). Jetzt gleich, ein Test hält sie gleich.
+- `merge-gruen.py` und der CI-Wächter übersahen einen Sperrpfad mit Umlaut im Dateinamen: git setzt
+  solche Pfade in Anführungszeichen, das Muster mit `^` griff nicht.
+- `merge-gruen.py` las Ausgaben von `gh` in der Zeichenkodierung des Systems statt in UTF-8 und
+  scheiterte an mehr als 30 Check-Runs.
+- `actions/checkout` und `actions/setup-python` auf v7 (Node 20 ist abgekündigt), hier und in den
+  CI-Vorlagen. In der CI noch nicht gelaufen.
+
+**Doku-Abgleich (code.claude.com/docs, 2026-12-16)**
+
+Stop-Hooks enden nach acht Verweigerungen in Folge; `claude -p` führt Frontmatter-Hooks von
+Projekt-Agents nicht aus; der Env-Scrub lässt GitHub-Token stehen; Orte der Managed-Einstellungen;
+`start_session` ist in Claude Desktop aufgetaucht.
+
+**Geprüft**
+
+Mutationsprobe an `stufe.py` und `merge-gruen.py`: 17 von 17 gefangen, zwei davon erst nach einer
+Nachbesserung der Tests. Der CI-Schritt lief lokal in Bash für PR, Push, Nachtlauf und fehlende Regel.
+
+**Offen**
+
+Erster Probe-PR mit Stufen an GitHub; `start_session` als Worker-Verfahren.
+
 ## 2026-10-04 — PA-Kit: Ausgabestil „Knapp“ (0.10.3)
 
 Der Ausgabestil „Knapp“ liegt byte-gleich zur Quelle unter `kits/pa/output-styles/Knapp.md`. Die

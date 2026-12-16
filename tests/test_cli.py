@@ -3,12 +3,29 @@
 from __future__ import annotations
 
 import io
+import json
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 
+from foundation_validate import __version__
 from foundation_validate.cli import _write, main
+
+_REPO = Path(__file__).resolve().parents[1]
+
+
+def test_version_ist_an_allen_stellen_gleich() -> None:
+    """CLI und Plugin kommen aus demselben Repo; zwei Versionen hiessen zwei Staende."""
+    market = json.loads((_REPO / ".claude-plugin/marketplace.json").read_text("utf-8"))
+    plugin = _REPO / "plugins/project-foundation/.claude-plugin/plugin.json"
+    assert {
+        tomllib.loads((_REPO / "pyproject.toml").read_text("utf-8"))["project"]["version"],
+        json.loads(plugin.read_text("utf-8"))["version"],
+        market["metadata"]["version"],
+        market["plugins"][0]["version"],
+    } == {__version__}
 
 
 def test_valid_liefert_exitcode_null(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
