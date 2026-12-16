@@ -36,6 +36,7 @@
 - [ ] [M] workFolder unter `$HOME` des Runner-Benutzers.
 - [ ] [M] Label `{{RUNNER_LABEL}}`; Grenzen (`MemoryMax`, `CPUQuota`, `NoNewPrivileges`,
       `PrivateTmp`) gesetzt.
+- [ ] [M] Runner-Software ab 2.327.1 (Node 24, verlangt `actions/checkout` seit v5).
 - [ ] [M] Kein Runner dieses Repos auf dem Prod-Host.
 - [ ] [M] Dependabot alerts und security updates eingeschaltet.
 - [ ] [M] Environment `prod` mit dem Menschen als Required Reviewer.
@@ -54,6 +55,12 @@
       Den Job `merge-vermerk` noch **nicht** scharf schalten (auskommentiert oder ohne Datei);
       das geschieht als letzter Setup-Commit in Abschnitt 6.
 - [ ] [B] Pflicht-Check-Liste, Skip-Erlaubnisliste, Abweichungsliste, Werkstatt-Pfadliste.
+- [ ] [M] Stufen S/M/L: ja oder nein, mit Messung (`reference/stufen.md`). Bei kurzer CI nein; dann
+      in `pr.yml` den Job `stufe`, jedes `needs: stufe` und `if:` darauf, `tests_aus`, `schedule` und
+      `workflow_dispatch` streichen.
+- [ ] [B] Nur mit Stufen: `stufe.py` unter `{{STUFE_SKRIPT_PFAD}}` mit Pfadklassen und Tabellen, dazu
+      in den kritischen Pfaden und der Werkstatt-Pfadliste; `stufe` in der Pflicht-Check-Liste;
+      `STAGE_SCRIPT` im Merge-Skript gesetzt; Volllauf einmal von Hand gestartet und grün.
 - [ ] [B] Merge-Skript unter `{{MERGE_SKRIPT_PFAD}}` aus `merge-gruen.py` (Gate-Marker v1);
       Erlaubnisliste der Gate-Autoren festgelegt.
 - [ ] [B] PR-Vorlage mit den Feldern aus GA-2; `docs/werkstatt/LIVEGANG.md` aus `LIVEGANG.md`
@@ -87,7 +94,8 @@
       danach mit echtem Payload: ohne `/simplify` → verweigert; Sicherheitsbericht vor den Tests →
       verweigert; Baum nach Bericht geändert → verweigert; Mutationsprobe fehlt oder Mutant
       überlebt → verweigert; vollständige Kette → erlaubt; ohne Workspace-Trust → Hook
-      übersprungen; mit `disableAllHooks: true` im Projekt → ?; unter `claude -p` → ?.
+      übersprungen; mit `disableAllHooks: true` im Projekt → ?; unter `claude -p` ohne
+      Trust → Frontmatter-Hook übersprungen.
 - [ ] [B] Probe: Übergibt das Skill-Werkzeug den Namen im Feld `skill`, mit oder ohne Namensraum?
       Ist `cwd` im Payload eines Worktree-Subagents der Worktree?
 - [ ] [B] Probe Test-Autor: Abgabe mit Produktdatei → verweigert; nur Tests → erlaubt.
@@ -96,7 +104,8 @@
       verifiziert“ → „nein“.
 - [ ] [B] Probe: Plugin-Skill-Name in `skills:` (mit oder ohne Namensraum).
 - [ ] [B] Probe: Testdateien aus dem Worktree des Test-Autors auf den Feature-Branch.
-- [ ] [B] Probe: begrenzt `maxTurns` ein Stopp-Veto? Erst danach steht das Feld in den Vorlagen.
+- [ ] [B] Probe: Nach acht Verweigerungen in Folge endet der Lauf trotz Stop-Hook; das Gate sagt dann
+      bei unvollständiger Kette „nein“ (Punkt 0).
 - [ ] [B] Probe Ladewege: Umsetzer nennt auf Frage eine Regel aus `.claude/rules/regeln.md`; nach
       einem Lauf ist das Auto-Memory-Verzeichnis leer; die übergeordnete `CLAUDE.md` lädt nicht.
 - [ ] [B] Probe: Skilltext von `/simplify` und `/security-review` in der installierten Fassung
@@ -125,6 +134,7 @@
 - [ ] [B] Arbeitskopie-Abgleich: ungetrackter Hook, `disableAllHooks` in `settings.local.json`,
       geänderte getrackte `.claude/settings.json`, fremde `settings.extra.json` → je rot; sauberer
       Klon mit den Dauerdateien → grün.
+- [ ] [B] Nur mit Stufen: die Proben aus `reference/stufen.md`, Abschnitt Feuert-Nachweis.
 - [ ] [M] **Stufe 3** nach dem Merge, der das Skript auf `origin/main` bringt: Deny
       `gh pr merge *` (Bash, PowerShell) samt E1-Hook in `{{SCHUTZ_DATEI}}`; ein Allow auf
       `gh pr merge` in einer `settings.local.json` entfernt. Bis dahin mergt die Bau-Session nach

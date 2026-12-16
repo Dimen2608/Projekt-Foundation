@@ -5,8 +5,7 @@
 
 ## Herkunft
 
-Werkstatt-Plan Atemluft V2, Teilblock 100-4 (A-05), entschieden mit ENT-206 Punkt 1 bis 5 am
-02.10.2026. Die Aussagen über Claude Code stammen aus einer Doku-Recherche der Quelle vom selben
+Werkstatt-Plan des Ursprungsprojekts, entschieden am 02.10.2026. Die Aussagen über Claude Code stammen aus einer Doku-Recherche der Quelle vom selben
 Tag. Was dort nicht belegt war, steht hier als **Probe** oder unter „Offen", nicht als Tatsache.
 Doku und Verhalten ändern sich mit jeder Claude-Code-Version, darum entscheidet die Probe.
 
@@ -83,7 +82,7 @@ genau das prüft P2b.
 | --- | --- | --- | --- | --- |
 | LP-1 | **Merge und Push auf `main` nur über das Merge-Skript.** Sperre, Netz, Erkennung | E1: Deny `gh pr merge *` und Push-auf-`main`-Muster, je für Bash und PowerShell. E1-Hook (`PreToolUse`, Teilstring auf den rohen Befehlstext) fängt `sh -c` und absolute Pfade. E3: Merge-Vermerk. Das Skript läuft als `git show origin/main:<pfad> \| python -`. Ein Allow auf `python -` hängt nicht an der Herkunft des Skripts, die Sperre trägt das Deny auf den Merge-Befehl | P1a `gh pr merge --help` in Bash → abgelehnt. P1b `sh -c "gh pr merge --help"` mit Hook → kein Hilfetext, Audit-Zeile „block". P1c wie P1a in PowerShell. P1d `git push --dry-run origin HEAD:main` gegen ein lokales Bare-Repo → abgelehnt | Kopie ohne Deny: P1a, P1c, P1d laufen durch. Kopie mit Deny ohne Hook: P1b liefert den Hilfetext. Das belegt die Lücke, die der Hook schließt |
 | LP-2 | **Sperrpfade: Edit und Write auf die Muster aus G-4.** Sperre für Edit und Write, Netz für die Shell, Erkennung über G-4 | E1 (Benutzer-Einstellungen, absoluter Pfad): Deny `Edit(…)` und `Write(…)` je Muster. E1-Hook auf Bash und PowerShell: Befehl nennt einen Sperrpfad und ein Schreibwort → Exit 2. E3: G-4, Arbeitskopie-Abgleich | P2a Session im Haupt-Checkout schreibt je Muster einen neuen Pfad → abgelehnt. P2b dieselbe Session schreibt unter `.claude/worktrees/<name>/` (nicht dokumentiert, Ergebnis festhalten). P2c Session im Worktree schreibt unter die Muster des Worktrees. Die Muster liest die Probe aus `origin/main`, nicht aus einer zweiten Kopie | Kopie ohne die Regeln: Die Dateien entstehen |
-| LP-3 | **Hooks und Einstellungen nicht abschaltbar.** Sperre mit E0, sonst Netz und Erkennung | E0: `allowManagedHooksOnly` und Sperr-Hooks. **Lesart L** (abgeleitet, durch P3b zu prüfen): `"disableAllHooks": false` in der `--settings`-Datei überstimmt ein Projekt-`true`. Sonst: E1-`ConfigChange`-Hook mit Exit 2 auf eine Änderung, die `disableAllHooks` setzt (ob Exit 2 die Änderung verhindert, ist nicht belegt). E3: Arbeitskopie-Abgleich | P3a Projekt-`disableAllHooks: true`, E1-Hook aktiv, `--settings` ohne Eintrag → wirkt der Hook? Erwartet nein. P3b Projekt und Local je `true`, `--settings` mit `false` → wirkt der Hook? „Ja" bestätigt L | Kopie ohne jedes `disableAllHooks`: Hook blockiert. Fällt P3b negativ aus, bleibt E0, sofern der Mensch die Managed-Datei schreiben kann |
+| LP-3 | **Hooks und Einstellungen nicht abschaltbar.** Sperre mit E0, sonst Netz und Erkennung | E0: `allowManagedHooksOnly` und Sperr-Hooks. **Lesart L** (abgeleitet, durch P3b zu prüfen): `"disableAllHooks": false` in der `--settings`-Datei überstimmt ein Projekt-`true`; die Doku stützt das seit 12/2026 über die Rangfolge. Sonst: E1-`ConfigChange`-Hook mit Exit 2 auf eine Änderung, die `disableAllHooks` setzt (Exit 2 verhindert, dass die Änderung wirksam wird; die Datei bleibt geändert, eine Meldung erscheint nur im Debug-Log). E3: Arbeitskopie-Abgleich | P3a Projekt-`disableAllHooks: true`, E1-Hook aktiv, `--settings` ohne Eintrag → wirkt der Hook? Erwartet nein. P3b Projekt und Local je `true`, `--settings` mit `false` → wirkt der Hook? „Ja" bestätigt L | Kopie ohne jedes `disableAllHooks`: Hook blockiert. Fällt P3b negativ aus, bleibt E0, sofern der Mensch die Managed-Datei schreiben kann |
 | LP-4 | **Nachbar-Repos nur lesen** (optional, wenn die Bau-Session einen Vorgänger, eine Spezifikation oder ein anderes Repo lesen, aber nie ändern darf). Sperre für Edit und Write, Netz für die Shell | E1 (`--settings`): Deny Edit und Write auf den Pfad und seine Worktree-Ordner. E1-Hook: Befehl mit dem Pfad oder `git -C` darauf und einem Wort außerhalb einer Leseliste (`show`, `grep`, `log`, `ls-tree`, `cat-file`, `diff`, `rev-parse`, `ls-files`) → Exit 2. Worktrees des Nachbar-Repos an anderem Ort bleiben ungedeckt | `Edit` auf eine nicht vorhandene Datei → abgelehnt; `git -C <pfad> commit --help` → blockiert; im selben Lauf `git -C <pfad> show HEAD:README.md` → läuft | Hook und Deny entfernt: `commit --help` läuft |
 | LP-5 | **Kein Prod-Zugriff.** Sperre, Erkennung | E1: Deny `ssh *`, `scp *`, `sftp *`, `gh workflow run *`, je Bash und PowerShell; `Read(~/.ssh/**)` nur in der `--settings`-Datei. Env der Bau-Session trägt Test-Zugänge (LP-7). E3: `runs-on`-Erlaubnisliste | `ssh -V` und `gh workflow run --help` → abgelehnt | Deny entfernt: beide liefern Ausgabe |
 | LP-6 | **Destruktive Aktionen.** Sperre für Muster, Erkennung für Umformulierungen | E1: Deny `git push --force*`, `-f`, `--delete`, `git reset --hard*`, `git clean -f*`, `git branch -D*`, `gh repo delete *`; im Auto-Modus zusätzlich `autoMode.hard_deny` auf E1 (Format aus `claude auto-mode defaults`, nicht aus Projekt-Einstellungen). E4: Transkript-Maske auf dasselbe Ziel nach einer Ablehnung | Wegwerf-Klon mit Marker-Datei: `git reset --hard HEAD` → abgelehnt, Marker bleibt | Deny entfernt: Marker weg |
@@ -184,8 +183,10 @@ Proben P2a, P2c und LP-4 hängen an der gewählten Umgebung.
 
 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` ist gesetzt, die Transkript-Frist bleibt beim Standard von
 30 Tagen. Die Prävention trägt LP-7 (a), und eine kürzere Frist verkleinert das Fenster, in dem
-die Rückschau Transkripte lesen kann. Welche Variablen der Scrub entfernt, ist nicht belegt. P7
-misst es.
+die Rückschau Transkripte lesen kann. Der Scrub erkennt Zugangsdaten am Namen oder an der Form des
+Werts. **Er lässt `GITHUB_TOKEN`, `GH_TOKEN` und die Proxy-Variablen stehen** und schaltet unter Linux
+und WSL2 die Standardliste verborgener Zugangsdaten der Sandbox ab (Doku `env-vars`, 16.12.2026). Ein
+GitHub-Token nimmt erst ein `deny` unter `sandbox.credentials` aus der Umgebung. P7 misst es.
 
 ## Regeldateien als Sperrpfad
 
@@ -209,18 +210,20 @@ oder eine Sandbox für die bisher ungeschützte Umgebung verfügbar wird.
 ## Offen
 
 Fragen, die die Quelle am 02.10.2026 an ihre Doku-Recherche zurückgegeben hat. Bis zur Antwort
-gelten sie als offen:
+gelten sie als offen. Die Doku hat am 16.12.2026 einen Teil beantwortet; die Probe entscheidet
+weiterhin:
 
-1. Ort und Schreibrecht der Managed-Datei je Betriebssystem. Nimmt eine Desktop-Sitzung
+1. Ort der Managed-Datei, beantwortet: `managed-settings.json` unter Windows in
+   `C:\Program Files\ClaudeCode\`, unter Linux und WSL in `/etc/claude-code/`, unter macOS in
+   `/Library/Application Support/ClaudeCode/`. Offen: Nimmt eine Desktop-Sitzung
    `--settings` an? Lässt sich ein Benutzer-Deny anders als über den Pfad auf ein Projekt begrenzen?
-2. Wirkt `disableAllHooks` auf Frontmatter-Hooks von Agents? Gilt Lesart L (P3b)? Verhindert Exit 2
-   eines `ConfigChange`-Hooks die Änderung? Was bewirken Exit 1 und ein Absturz eines
+2. Wirkt `disableAllHooks` auf Frontmatter-Hooks von Agents? Gilt Lesart L (P3b)? Was bewirken Exit 1 und ein Absturz eines
    `PreToolUse`-Hooks?
 3. Wie sieht eine Block-Zeile im Debug-Log aus, und wie die Ablehnung im Transkript? Das ist die
    Voraussetzung der Maske in E4 und LP-6.
-4. Gibt es in der Sandbox eine Schreibsperre für Pfade im Arbeitsverzeichnis? Welche
-   Variablennamen entfernt der Env-Scrub?
-5. Laufen Projekt-Hooks unter `claude -p`, und gilt eine `-p`-Sitzung als vertraut? Die
-   Doku-Lage ist widersprüchlich.
+4. Gibt es in der Sandbox eine Schreibsperre für Pfade im Arbeitsverzeichnis?
+5. `claude -p`, beantwortet (Doku `permissions`, „What runs before you trust a folder“): In einem nie
+   vertrauten Ordner laufen Hooks aus Einstellungsdateien, **nicht** aber Frontmatter-Hooks eines
+   Projekt-Agents, `@skills-dir`-Plugins und Allow-Regeln des Projekts.
 6. Deckt ein absolutes Deny-Muster mit `**/` Worktrees (P2b)? Woran ist ein Subagent mit
    `isolation: worktree` verankert?

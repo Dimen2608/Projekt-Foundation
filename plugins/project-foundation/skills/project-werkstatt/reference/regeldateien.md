@@ -1,8 +1,7 @@
 # Regeldateien und Ladewege
 
 > Was in den Dateien steht, die jede Session der Bau-Session und jeder ihrer Subagents lädt, und wie
-> ihre Wirkung beim Menschen bleibt. Stand der Quelle: 03.10.2026 (Teilblock 100-5, entschieden in
-> ENT-214 P4 bis P6).
+> ihre Wirkung beim Menschen bleibt. Stand der Quelle: 03.10.2026.
 
 ## Die Leitfrage
 

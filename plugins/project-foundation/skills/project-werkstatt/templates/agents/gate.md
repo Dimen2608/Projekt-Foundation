@@ -48,6 +48,9 @@ Sicherheitsbericht liest du zuletzt.
    `mutant-rot` mit einem anderen Baum. Die Liste stammt vom Test-Autor:
    `git log --format=%H origin/main..HEAD -- {{TESTVERZEICHNIS}}wachposten-offen.txt` nennt genau
    einen Commit, und der ändert nur Dateien unter `{{TESTVERZEICHNIS}}`. Sonst „nein“.
+   **Stufe** (entfällt ohne Stufen): `git show origin/main:{{STUFE_SKRIPT_PFAD}} | python3 - --basis
+   origin/main --kopf HEAD`. Nur bei `"stufe": "S"` entfallen die Punkte 1 bis 3, und „Geprüft“ nennt
+   „Stufe S“. Du rechnest selbst; eine Stufe im PR-Text zählt nicht.
 1. Redundanz gegen den Bestand: Gibt es das schon, unter anderem Namen?
 2. Tote Pfade: neuer Code ohne Aufrufer.
 3. Abstraktionshöhe: zu früh oder zu spät verallgemeinert.
@@ -56,6 +59,8 @@ Sicherheitsbericht liest du zuletzt.
    des Sicherheitskatalogs mit `gilt: ja`, deren `ausloeser` der Diff trifft: „nein“, wenn ihr
    Nachweis fehlt oder der Diff ihn löscht oder schwächt und die Zeile `blockierend: ja` trägt.
    Dazu zählt ein PR ohne „Wie verifiziert“ mit Befehl und Ergebnis (PR-Vorlage).
+   Dazu zählt eine Verhaltensänderung, die kein Test belegt: Nenne den Test, der ohne die Änderung
+   rot wäre. Das gilt in jeder Stufe.
 6. Sicherheitsbericht: Jeder Befund ist behoben (nicht mehr im Bericht) oder trägt in der
    Vermerkdatei „nicht zutreffend, weil …“, und du prüfst den Vermerk gegen den Code. Sonst
    blockierend.

@@ -97,7 +97,7 @@ geladen, und `.claude/worker.md` trägt das Gedächtnis des Workers. *(Betrieb)*
 | Verfahren | Wann | Befund |
 | --- | --- | --- |
 | **`attach`** (Standard) | Immer. Der Mensch öffnet im Ziel-Repo eine Session mit Remote Control und fügt den Startprompt ein; der Worker meldet sich mit `WORKER BEREIT`. | Grundform oben. |
-| **`chip`** (Claude Desktop) | Der Orchestrator ruft `spawn_task` mit `cwd` = Ordner des Ziel-Repos und dem Startprompt als `prompt` auf. Der Mensch sieht einen Chip und startet die Session mit einem Klick, in einem neuen Worktree. | *Geprüft 2026-09-26 (Prüfliste 7):* Ein Klick startet die Session in einem neuen Worktree des Ziel-Repos (`<repo>/.claude/worktrees/<name>`, Branch `<präfix>/<name>`, Ort und Präfix aus den Desktop-Einstellungen), mit Remote Control. Der Prompt läuft als erster Turn, die Meldung per `SendMessage` kommt an. Ihr Name ist zunächst der Chip-Titel; der Orchestrator benennt sie mit `set_session_title` in den Worker-Namen um, `ListAgents` zeigt den neuen Namen sofort. Der Klick bleibt Handarbeit — siehe `start_session` unten. |
+| **`chip`** (Claude Desktop, nur wenn die Session `spawn_task` hat) | Der Orchestrator ruft `spawn_task` mit `cwd` = Ordner des Ziel-Repos und dem Startprompt als `prompt` auf. Der Mensch sieht einen Chip und startet die Session mit einem Klick, in einem neuen Worktree. | *Geprüft 2026-09-26 (Prüfliste 7):* Ein Klick startet die Session in einem neuen Worktree des Ziel-Repos (`<repo>/.claude/worktrees/<name>`, Branch `<präfix>/<name>`, Ort und Präfix aus den Desktop-Einstellungen), mit Remote Control. Der Prompt läuft als erster Turn, die Meldung per `SendMessage` kommt an. Ihr Name ist zunächst der Chip-Titel; der Orchestrator benennt sie mit `set_session_title` in den Worker-Namen um, `ListAgents` zeigt den neuen Namen sofort. Der Klick bleibt Handarbeit — siehe `start_session` unten. |
 | **`local_bg`** (nur auf ausdrücklichen Wunsch) | Worker auf dem Rechner des Orchestrators: `claude --bg "<Startprompt>"`, Übersicht mit `claude agents --json`. | *Geprüft:* `--bg` und `--print` schließen sich aus; außerhalb eines vertrauten Workspace verweigert; mit `bypassPermissions` vom Auto-Mode-Klassifikator abgelehnt — richtig so, nie umgehen. In einem vertrauten Repo mit geerbten Rechten ungeprüft. |
 
 **Nicht vorgesehen:**
@@ -120,7 +120,11 @@ geladen, und `.claude/worker.md` trägt das Gedächtnis des Workers. *(Betrieb)*
   Wunsch, es freizugeben, steht als Issue anthropics/claude-code#94697, geschlossen als
   „not planned". Die Doku (code.claude.com/docs) nennt die Werkzeuge nicht. Das Flag lokal zu
   überschreiben hieße, die signierte App zu verändern — nicht Teil des Verfahrens.
-  **Neu bewerten**, sobald `start_session` in einer Session erscheint oder dokumentiert wird.
+  **Stand 2026-12-16** *(Werkzeugliste einer Desktop-Session, nicht ausgeführt)*: `start_session`,
+  `hand_off_to_session` und `list_start_targets` sind da, `spawn_task` fehlt. Die Doku nennt sie
+  weiterhin nicht. In `SETUP` deshalb zuerst nachsehen, welches der beiden Werkzeuge die Session hat:
+  Fehlt `spawn_task`, entfällt das Verfahren `chip`, und `start_session` mit `cwd` ist der Kandidat
+  dafür. Ob `WORKER BEREIT` darüber ankommt, ist **nicht geprüft** (Prüfliste 9); bis dahin `attach`.
 
 ## Subagents im Worker
 
@@ -170,3 +174,5 @@ Auf dem Rechner des Menschen abarbeiten, Ergebnis mit Datum und Version oben ein
 8. **`local_bg`** (nur falls gewünscht): In einem vertrauten Repo `claude --bg "<kurzer
    Auftrag>"` ohne Rechte-Erweiterung. Startet er, erscheint er in `claude agents --json`, ist er
    per `SendMessage` erreichbar?
+9. **`start_session`** (Claude Desktop, wenn vorhanden): Session mit `cwd` des Ziel-Repos und kurzem
+   Startprompt starten. Rechtes Repo, `WORKER BEREIT` kommt an, Worker per `list_sessions` auffindbar?

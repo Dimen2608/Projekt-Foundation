@@ -5,8 +5,7 @@
 
 ## Herkunft
 
-Werkstatt-Plan Atemluft V2, Teilblock 100-4 (A-18), entschieden mit ENT-206 Punkt 9 bis 11 am
-02.10.2026. Ports, Namen und Zahlen sind **Vorschlag**. Belegt ist nur, was eine Probe zeigt.
+Werkstatt-Plan des Ursprungsprojekts, entschieden am 02.10.2026. Ports, Namen und Zahlen sind **Vorschlag**. Belegt ist nur, was eine Probe zeigt.
 
 ## Zweck und Abgrenzung
 

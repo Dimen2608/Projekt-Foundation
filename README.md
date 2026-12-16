@@ -42,7 +42,8 @@ AI-assisted development foundation, currently optimized for **Claude Code** and 
   the head SHA, locked rule paths with signed human commits, guardrails as deny rules outside the
   repo, an ASVS-based security catalog, isolated dev environments per worktree, a definition of
   done with git workflow, every instruction loading path locked, ready-to-copy templates for
-  agents, hooks, skills with evals, `CLAUDE.md` and rules file, staging automatic and prod only by
+  agents, hooks, skills with evals, `CLAUDE.md` and rules file, optional review tiers (S/M/L)
+  computed from the diff, with every skipped check caught up on `main` or in the nightly run, staging automatic and prod only by
   a human, followed by a walking skeleton as a separate phase;
 - a **CLI** (`foundation-validate <path>`) that checks a project for structure, missing
   answers and contradictions. Exit code `0` means `FOUNDATION VALID`, `1` means at least
@@ -96,7 +97,8 @@ Es besteht aus fünf Teilen:
   Dev-Umgebungen je Worktree, Staging automatisch und Prod nur durch den Menschen, danach ein
   Walking Skeleton als eigene Phase (ADR-0018, ADR-0020). Seit ADR-0021 mit Definition of Done,
   Git-Ablauf, gesperrten Ladewegen und ausformulierten Vorlagen für Agents, Hooks, Skills mit Evals,
-  `CLAUDE.md` und Regeldatei. Offene Teile sind als
+  `CLAUDE.md` und Regeldatei. Seit ADR-0023 optional mit abgestufter Prüfung: Ein Skript rechnet aus
+  dem Diff die Stufe S, M oder L und damit, was im PR entfällt und später nachläuft. Offene Teile sind als
   offen markiert.
 - **CLI `foundation-validate`** — prüft ein Projekt maschinell auf Struktur, fehlende
   Entscheidungen und Widersprüche und erzeugt den Audit-Report.

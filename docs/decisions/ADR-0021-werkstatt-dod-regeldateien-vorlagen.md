@@ -11,16 +11,15 @@ markiert: Definition of Done und Git-Ablauf, die ausformulierten Agent-Texte, di
 das Format der Gate-Marker, dazu `CLAUDE.md` und Regeldatei als Sperrpfad „nach der Definition of
 Done“.
 
-Die Quelle (Werkstatt-Plan Atemluft V2) hat diese Teile am 03.10.2026 geschlossen:
+Die Quelle (der Werkstatt-Plan des Ursprungsprojekts) hat diese Teile am 03.10.2026 geschlossen:
 
-- Teilblock 100-5 mit ENT-214: Git-Ablauf in acht Schritten, Definition of Done D-1 bis D-10 mit
+- Git-Ablauf in acht Schritten, Definition of Done D-1 bis D-10 mit
   Design-Gate und Bildvergleich in zwei Stufen, alle Ladewege für Anweisungen gesperrt,
   Auto-Memory aus, Regeldatei `.claude/rules/regeln.md`, übergeordnete `CLAUDE.md` ausgeschlossen,
   Repo-Einstellungen gegen Squash und Rebase.
-- Teilblock 100-6 mit dem Nachtrag und dem Zweiten Nachtrag zu ENT-214 samt Berichtigung: die
-  Vorlagen der Sperrpfade (vier Agents, fünf Hook-Skripte, Skills als Plugin mit sieben
+- Die Vorlagen der Sperrpfade (vier Agents, fünf Hook-Skripte, Skills als Plugin mit sieben
   Auslöse-Evals, Einstellungen, Wurzel-`CLAUDE.md`, Regeldatei), Gate-Marker v1, Livegang-Liste,
-  Mutationsprobe neuer Wachposten durch den Umsetzer nach dem Bau (M-T1), Längenrahmen je Vorlage
+  Mutationsprobe neuer Wachposten durch den Umsetzer nach dem Bau, Längenrahmen je Vorlage
   (ein Skill höchstens 500 Zeilen; Plan und Vorlagen zusammen kürzer als die Spezifikation).
 
 Der Auftraggeber hat am 03.10.2026 beauftragt, beides in einem Lauf nachzuziehen, verallgemeinert
@@ -49,7 +48,7 @@ für beliebige Projekte und ohne Fachinhalt der Quelle.
 4. **Gate-Marker v1** `<!-- werkstatt-gate v1 sha=… urteil=… -->` mit `##`-Abschnitten, gleich
    in `gate.md`, `gate_stop.py` und `merge-gruen.py`. G-3 verlangt `gh pr update-branch` statt
    Rebase.
-5. **Mutationsprobe nach dem Bau** (M-T1): Der Test-Autor führt die Liste
+5. **Mutationsprobe nach dem Bau:** Der Test-Autor führt die Liste
    `wachposten-offen.txt`, der Umsetzer probt nach dem Bau, `kette_protokoll.py` protokolliert,
    `umsetzer_stop.py` prüft, das Gate liest.
 6. **Frontmatter innerhalb von ADR-0019.** Die Quelle setzt `maxTurns` (200 und 60) und beim Gate

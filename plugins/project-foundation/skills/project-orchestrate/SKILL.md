@@ -106,7 +106,7 @@ SETUP → PLAN → DISPATCH ⇄ GATE → INTEGRATE
   3. Worker-Verfahren: `attach` (Standard — der Mensch öffnet die Worker-Sessions mit Remote
      Control, der Orchestrator bindet sie an) oder zusätzlich `local_bg` (der Orchestrator
      startet Worker auf **seinem** Rechner mit `claude --bg` — nur, wenn der Mensch das
-     ausdrücklich will). Auf Claude Desktop zusätzlich `chip`: Der Orchestrator legt den
+     ausdrücklich will). Auf Claude Desktop mit `spawn_task` zusätzlich `chip`: Der Orchestrator legt den
      Startprompt als Aufgaben-Chip mit dem Ordner des Ziel-Repos vor, der Mensch startet die
      Session mit einem Klick. Cloud-Sessions sind als Worker nicht vorgesehen. Dazu
      `max_parallel_blocks` (Standard: so viele, wie Abhängigkeiten zulassen; `1`, wenn das

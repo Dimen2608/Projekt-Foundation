@@ -57,7 +57,8 @@ belegen kann: **FOUNDATION VALID** (maschinell, durch das CLI) und **FOUNDATION 
   heißt, wenn eine KI-Bau-Session selbst mergt — vier Rollen als Vorlagen, Grün-Definition mit
   Merge-Skript, blockierendes Gate, Sperrpfade, Leitplanken außerhalb des Repos, Sicherheitskatalog
   nach ASVS, isolierte Dev-Umgebungen je Worktree (seit 0.9.0, ADR-0020), Definition of Done, Git-Ablauf,
-  gesperrte Ladewege und ausformulierte Vorlagen aller Sperrpfade (seit 0.10.0, ADR-0021), Deploy-Weg, danach der
+  gesperrte Ladewege und ausformulierte Vorlagen aller Sperrpfade (seit 0.10.0, ADR-0021), optional abgestufte Prüfung S/M/L aus dem Diff
+  (seit 0.11.0, ADR-0023), Deploy-Weg, danach der
   Walking Skeleton als eigene Phase.
 - Vorlagen für alle Foundation-Dateien (`PROJECT.md`, `ARCHITECTURE.md`, ADR, `STATUS.md`,
   `CLAUDE.md`, `AGENTS.md`, Cursor-Rule, `.env.example`, CI-Workflow, Manifest).
@@ -155,7 +156,7 @@ Warnung `ADR-010` nennt seit demselben Tag das gefundene Verzeichnis samt Anzahl
 ausdrücklich vor dem Blocker, den `REQUIRED` auslösen würde. Damit ist die Lage wenigstens
 sichtbar, statt eine Falle zu sein.
 
-**Neu entschieden am 2026-09-03, nach dem dritten Fremdtest: B.** Atemluft.Cloud führt 45
+**Neu entschieden am 2026-09-03, nach dem dritten Fremdtest: B.** Ein fremdes Bestandsprojekt führt 45
 ADRs in einer Sammeldatei und kann nicht umbenennen; die Annahme hinter A hielt nicht. Der Ort
 darf jetzt in der Zeile `Architecture Decisions` stehen (ADR-0012). Die Strenge bleibt für die
 vier anderen Pflichtstellen, weil sie dort Fragen erzwingt — der Fremdtest hat gezeigt, dass

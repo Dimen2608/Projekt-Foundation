@@ -11,15 +11,15 @@ markiert: Leitplanken mit ASVS-Level (der Skill `sicherheits-katalog` war ein Ge
 Isolation je Session und die Frage, wer den ersten Stand der gesperrten Skills und Hooks
 schreibt.
 
-Die Quelle (Werkstatt-Plan Atemluft V2) hat diese Teile am 02.10.2026 entschieden: ENT-203 P4
-(Vorlagen-Muster für alle Sperrpfade), ENT-206 mit elf Punkten (Laufumgebung mit Sandbox,
+Die Quelle (der Werkstatt-Plan des Ursprungsprojekts) hat diese Teile am 02.10.2026 entschieden: das
+Vorlagen-Muster für alle Sperrpfade, elf Punkte zu Leitplanken, Katalog und Isolation (Laufumgebung mit Sandbox,
 Schutzdatei außerhalb des Repos, Env-Scrub, Merges vor dem Merge-Skript, ASVS L2 mit L3-Inseln,
-Füllung des Katalogs in zwei Stufen, ein Datenbank-Container je Worktree, Worktree-Pflicht,
-`dev_env` ohne Sperrpfad) und der Vierte Nachtrag zu ENT-202 (`CLAUDE.md` und Regeldatei werden
-nach der Definition of Done Sperrpfad). Der Auftraggeber hat am 02.10.2026 beauftragt, den Skill
+Aufbau des Katalogs in zwei Stufen, ein Datenbank-Container je Worktree, Worktree-Pflicht,
+`dev_env` ohne Sperrpfad) und dass `CLAUDE.md` und Regeldatei nach
+der Definition of Done Sperrpfad werden. Der Auftraggeber hat am 02.10.2026 beauftragt, den Skill
 auf diesen Stand nachzuziehen, verallgemeinert für beliebige Projekte.
 
-Zwei Randbedingungen kamen mit dem Auftrag: Atemluft-Spezifisches gehört nicht in den Skill, und
+Zwei Randbedingungen kamen mit dem Auftrag: Projektspezifisches gehört nicht in den Skill, und
 ASVS-Text wird nicht übernommen, weil die Lizenzpflichten der ASVS-CSV (CC BY-SA 4.0) in der Quelle
 eine offene Rechtsfrage sind.
 

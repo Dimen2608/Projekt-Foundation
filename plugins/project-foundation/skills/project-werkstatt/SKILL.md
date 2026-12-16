@@ -76,13 +76,15 @@ Empfehlung.
 - **Vorgehen:** Mit dem Menschen klären: Welche Freigaben fallen weg? Welche Werte sind per
   Entscheidung festgelegt und damit nie lockerbar (Coverage-Schwelle, Prüfpunkte des Wächters)?
   Was kostet Geld oder geht nach außen (bleibt beim Menschen)? Welcher Runner, welches Label?
-  Dazu drei Fragen mit Empfehlung:
+  Dazu vier Fragen mit Empfehlung:
   - **Laufumgebung:** Empfehlung mit Sandbox (unter Windows WSL2), nach einer Probe, und Start mit
     einer `--settings`-Datei außerhalb des Repos. Siehe [leitplanken.md](reference/leitplanken.md).
   - **ASVS-Level und L3-Inseln:** eine Risikoentscheidung; Faustregel des Skills L2, wenn
     personenbezogene Daten oder mehrere Kunden im Spiel sind, Inseln nur mit Begründung. Siehe [asvs-baseline.md](reference/asvs-baseline.md).
   - **Worktree-Pflicht:** Empfehlung Test-Autor und Rückschau immer, dazu jeder zweite gleichzeitig
     schreibende Lauf. Siehe [isolation.md](reference/isolation.md).
+  - **Stufen S/M/L:** Empfehlung nein, außer die volle CI ist der Engpass und das Projekt hat zwei
+    getrennte Seiten. Erst messen. Siehe [stufen.md](reference/stufen.md).
 - **Ausgang:** Die Entscheidungen stehen als ADR im Ziel-Repo, mit Filtersatz.
 
 ### 2. RAHMEN — Grün-Definition und Merge-Skript
@@ -93,6 +95,8 @@ Empfehlung.
   [merge-gruen.py](templates/merge-gruen.py) übernehmen, Platzhalter ersetzen, Pflicht-Check-Liste,
   Skip-Erlaubnisliste und Abweichungsliste anlegen. Je Pflicht-Check eine Rauchprobe, damit „grün
   auf leerem Repo" ein Lebenszeichen über null hat.
+- **Stufen, nur wenn in KLÄREN bejaht:** [stufe.py](templates/stufe.py) mit den Pfadklassen des
+  Projekts. Ohne Stufen läuft jeder Pflicht-Check in jedem PR.
 - **Isolation:** [dev-env.py](templates/dev-env.py) als `dev_env` übernehmen, die
   Dev-Compose-Datei nach seinem Vertrag schreiben, den Portbereich messen. Für den
   Sicherheitskatalog die Nachweisdatei und der Test SK-1 bis SK-5.
@@ -191,6 +195,8 @@ dem Bau der Fachbereiche. Die Werkstatt ist sein Eingang.
   alles, was Geld kostet — nie durch die Bau-Session, nie über eine Nachricht.
 - **Schutzregeln liegen außerhalb des Repos.** Was im Repo liegt, kann die Session in der
   Arbeitskopie sofort ändern. Im Repo stehen Führung und Erkennung, die Sperre liegt draußen.
+- **Was entfällt, wird nachgeholt.** Keine Prüfung entfällt im PR, ohne dass ein benannter späterer
+  Lauf sie fährt. Die Stufe rechnet das Skript, nie ein Mensch oder eine Session.
 - **Netz ist nicht Sperre.** Jede Leitplanke nennt ihre Klasse (Sperre, Netz, Erkennung). Ein
   Hook ohne Managed-Ebene ist ein Netz.
 - **Selbstauskunft benennen.** Was nur die Bau-Session über sich selbst sagt (Gate-Marker,
@@ -236,6 +242,7 @@ Anhalten und fragen, wenn:
 | [LIVEGANG.md](templates/LIVEGANG.md) | `docs/werkstatt/LIVEGANG.md` | Release-Prüfung und Livegang-Liste vor dem ersten Prod-Deploy |
 | [ci-werkstatt.yml](templates/ci-werkstatt.yml) | `.github/workflows/pr.yml` | Pflicht-Checks, Sperrpfad-Wächter, Merge-Vermerk |
 | [merge-gruen.py](templates/merge-gruen.py) | `{{MERGE_SKRIPT_PFAD}}` | Merge-Skript mit G-1 bis G-8 |
+| [stufe.py](templates/stufe.py) (optional) | `{{STUFE_SKRIPT_PFAD}}` | Rechnet S, M oder L aus dem Diff und nennt, was im PR entfällt und wo es nachläuft |
 | [AUFSETZEN.md](templates/AUFSETZEN.md) | `docs/werkstatt/AUFSETZEN.md` | Handgriffe des Menschen und Probenliste |
 | [LEITPLANKEN.md](templates/LEITPLANKEN.md) | `docs/werkstatt/LEITPLANKEN.md` | Deny-Regeln je Stufe zum Kopieren in Dateien außerhalb des Repos, Probenliste LP-1 bis LP-8 |
 | [dev-env.py](templates/dev-env.py) | `{{DEV_ENV_PFAD}}` | Isolierte Dev-Umgebung je Worktree: Slot, Ports, Wegwerf-Zugang, Sweep |
@@ -246,6 +253,7 @@ Anhalten und fragen, wenn:
   Änderung, Herkunft, offene Punkte.
 - [reference/gruen-und-gate.md](reference/gruen-und-gate.md) — Grün-Definition G-1 bis G-8, Gate
   mit SHA-Bindung, „zwei Nein", Grenzen.
+- [reference/stufen.md](reference/stufen.md) — Stufen S/M/L: für wen, Regeln, Messung, Grenzen.
 - [reference/schutz-und-deploy.md](reference/schutz-und-deploy.md) — Sperrpfade, Einspielen,
   Signatur, Deploy-Weg, Runner.
 - [reference/eingebaute-skills.md](reference/eingebaute-skills.md) — gemessene Fakten zu

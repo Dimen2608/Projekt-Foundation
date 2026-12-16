@@ -48,10 +48,9 @@ gesperrten Dokument).
 Ebenso: „Wir wissen doch, wie es geht, lass uns den großen Bereich zuerst bauen" — nein.
 **Neu aufzumachen**, wenn das entschiedene Datenmodell einen Punkt des Fadens unmöglich macht.
 
-## Beispiel aus der Quelle
+## Beispiel
 
-Im Ursprungsprojekt (Atemluft V2) ist der Faden die **Füllung**: ein Kundenweg über einen
-einzigen Endpunkt, Gerät, Preis-Snapshot beim Anlegen, Kostenwert in eigener Spalte, Zeitzone an
-der Basis — und er endet am **Rechnungsentwurf**, nicht an der Rechnung mit Sperre. Andere Wege
-(Walk-in, Übersicht) und die Auswertung, die liest, was der Faden schreibt, sind eigene, spätere
-Bereiche.
+In einem Buchungssystem für Besprechungsräume ist der Faden **eine Buchung**: ein Nutzer bucht über
+einen einzigen Endpunkt einen Raum, die Zeit liegt mit Zeitzone in der Datenbank, und der Faden endet
+an der **unbestätigten Buchung**, nicht an der Bestätigung per E-Mail. Serientermine, Übersicht und
+Auswertung sind eigene, spätere Bereiche.

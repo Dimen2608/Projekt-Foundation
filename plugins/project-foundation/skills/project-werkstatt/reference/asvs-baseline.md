@@ -7,8 +7,7 @@
 
 ## Herkunft
 
-Werkstatt-Plan Atemluft V2, Teilblock 100-4 (A-16), entschieden mit ENT-206 Punkt 6 bis 8 am
-02.10.2026. Bezug ist OWASP ASVS 5.0.0 (Mai 2025, 17 Kapitel). **Diese Datei und die Vorlagen
+Werkstatt-Plan des Ursprungsprojekts, entschieden am 02.10.2026. Bezug ist OWASP ASVS 5.0.0 (Mai 2025, 17 Kapitel). **Diese Datei und die Vorlagen
 übernehmen keinen ASVS-Text.** Sie nennen nur Kapitel und Anforderungsnummern. Den Wortlaut holt
 der Skill zur Laufzeit aus der unveränderten CSV des Projekts. Grund: Die CSV steht unter
 CC BY-SA 4.0. Welche Pflichten daraus für ein Repo folgen, das sie ablegt, ist in der Quelle eine
@@ -46,7 +45,7 @@ zutreffende Abschnitte wegzulassen. „L2 für die Anwendung, L3 für einzelne B
 im Primärtext, sondern in Sekundärquellen. Dort sind die üblichen Inseln Anmeldung, Kryptographie und Zahlung. Eine Insel
 ist also **Zuschnitt**, keine Vorgabe des Standards, und das Projekt begründet sie.
 
-**Entscheidung der Quelle** (Gesundheitsdaten, mehrere Mandanten): **L2 für die Anwendung, dazu
+**Entscheidung der Quelle** (besonders geschützte Daten, mehrere Mandanten): **L2 für die Anwendung, dazu
 L3-Inseln für Anmeldung, Kryptographie und Mandantengrenze.** Zahlung wurde **keine** Insel, weil
 die Anwendung kein Geld annimmt. Filtersatz dort: Vorschläge, die ganze Anwendung auf L3 zu heben,
 prallen ab. Neu aufzumachen, wenn ein Kunde L3 für die ganze Anwendung verlangt.
@@ -116,7 +115,7 @@ Das ist ein Test in der Suite, Teil des Checks `tests`, ohne eigenen Pflicht-Che
   `blockierend: ja`. **Grenze:** Das Urteil ist Modellarbeit. Die Zeilen mit `pruefart: test` trägt
   der Test, nicht das Gate.
 
-## Füllung in zwei Stufen
+## Aufbau in zwei Stufen
 
 1. **Stufe 1, beim Aufsetzen:** Format, Prüfung SK-1 bis SK-5, Skill und die Zeilen aus eigenen
    Entscheidungen. Damit ist das Lebenszeichen größer 0. Geschrieben wird die Vorlage wie jeder

@@ -822,7 +822,7 @@ def _check_secrets(root: Path, out: list[Finding]) -> None:
     # Ein lokales .env, das .gitignore ausschliesst, ist der Normalfall jedes Checkouts und
     # kein Befund. Ob die Datei trotzdem getrackt ist, weiss nur git; das prueft der
     # Validator nicht. Er meldet die Kombination, die Secrets erfahrungsgemaess ins
-    # Repository traegt: Datei da und nicht ignoriert. (Fremdtest Atemluft.Cloud, 03.09.2026)
+    # Repository traegt: Datei da und nicht ignoriert. (Dritter Fremdtest, 03.09.2026)
     if (root / ".env").is_file() and not env_ignoriert:
         out.append(
             Finding(

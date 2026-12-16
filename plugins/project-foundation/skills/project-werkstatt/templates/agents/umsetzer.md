@@ -25,9 +25,9 @@ hooks:
 Vorlage aus project-werkstatt. Ziel: .claude/agents/umsetzer.md (Sperrpfad), wörtlich nach dem
 Ersetzen der Platzhalter; den Hash vergleicht ein Dritter. Nicht in ein Plugin legen:
 Plugin-Agents ignorieren `hooks`. Keine isolation: Der Umsetzer sieht den Feature-Branch.
-maxTurns: in der Quelle 200 als Vorschlag, als Ausweg aus einer Stopp-Schleife; ob er sie
-beendet, ist nicht geprüft (Probe beim Aufsetzen). Das Feld steht erst nach dieser Probe in der
-Vorlage; bis dahin ist der Ausweg die Abbruchdatei.
+maxTurns: in der Quelle 200 als Vorschlag, nicht gesetzt. Eine Stopp-Schleife beendet Claude Code
+nach acht Verweigerungen in Folge selbst (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP); der geordnete Ausweg ist
+die Abbruchdatei.
 PostToolUseFailure: Ein roter Testlauf (Exit ungleich 0) gilt nach Doku-Lage als fehlgeschlagen und
 feuert nicht PostToolUse. Ohne die zweite Verdrahtung entstuenden nie `tests-rot` und
 `mutant-rot`, und der Stop-Hook verweigerte bei jeder Wachposten-Liste.

@@ -203,5 +203,7 @@ den Auslöse-Test nach jeder Änderung an einer `description`: ein Satz, der `pr
 ziehen muss, einer, der `project-rethink` ziehen muss (ADR-0013), einer, der
 `project-orchestrate` ziehen muss (ADR-0014), einer, der `project-werkstatt` ziehen muss
 (ADR-0018). Die Python-Skizzen `templates/merge-gruen.py`, `templates/dev-env.py` und `templates/hooks/*.py` von
-`project-werkstatt` laufen durch `ruff`, nicht durch `mypy` und `pytest`: Sie sind Vorlage, kein
-Code des Validators (ADR-0020, ADR-0021).
+`project-werkstatt` laufen durch `ruff`, nicht durch `mypy`: Sie sind Vorlage, kein Code des
+Validators (ADR-0020, ADR-0021). Ausnahme beim Testen: `templates/stufe.py` und die Stufen-Teile von
+`merge-gruen.py` deckt `tests/test_werkstatt_stufen.py` ab, weil ein Fehler dort im Zielprojekt
+unsichtbar bliebe (ADR-0023).

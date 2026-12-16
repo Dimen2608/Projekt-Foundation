@@ -11,7 +11,7 @@ Sessions. Offen bleibt die Frage dazwischen: **Was trägt den Schutz, wenn eine 
 grüne PRs ohne Einzelfreigabe selbst mergt?** `merge_mode: orchestrator` (ADR-0014) setzt „Tor-Ja
 und grüne CI" voraus, sagt aber nicht, was „grün" umfassen muss.
 
-In einem Neubau (Atemluft V2) ist dafür ein Werkstatt-Plan entstanden und am 01.10.2026 in den
+In einem Neubau (dem Ursprungsprojekt) ist dafür ein Werkstatt-Plan entstanden und am 01.10.2026 in den
 wesentlichen Teilen entschieden: vier Rollen statt 25, vier Skills statt 15, eine Grün-Definition
 G-1 bis G-8, die ein Merge-Skript aus `origin/main` prüft, weil der Git-Host keinen Branch-Schutz
 erzwingt; ein blockierendes KI-Gate mit SHA-Bindung und der Regel „zwei Nein"; gesperrte Regelpfade
