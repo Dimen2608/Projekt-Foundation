@@ -1,3 +1,5 @@
+<img src="docs/assets/icon.svg" width="96" alt="Project Foundation">
+
 # Projekt-Foundation
 
 Ein Toolkit, das beliebige Software-Projekte in einen Zustand bringt, in dem Menschen und

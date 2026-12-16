@@ -84,6 +84,29 @@ Datei zum ungesperrten Teil des Prüfers. Der Wächter sieht nur Pfade, nicht Au
 Hooks und Skills halten alles, was sie ausführen, selbst unter den Sperrpfaden, keine Symlinks
 dort; die Rückschau prüft das.
 
+## Einspielfenster für Sperrpfade
+
+Nach dem Aufsetzen ändert nur noch der Mensch die Sperrpfade. Einzeln und zwischendurch kostet das
+dreimal: Der Mensch wird unterbrochen, jeder offene PR ist danach alt (G-3), und ein geänderter Hook oder
+Agent wirkt sofort in laufenden Sessions. Deshalb **ein fester Termin** (Vorschlag: einmal je Woche, den
+legt der Mensch beim Aufsetzen fest):
+
+1. **Sammeln:** Die Bau-Session ändert nichts, sie legt jeden Bedarf als Issue mit Label `sperrpfad` an:
+   Datei, gewünschter Wortlaut als Diff, Anlass. Der Wortlaut entsteht als geprüfte Vorlage wie beim
+   ersten Stand (oben).
+2. **Anhalten:** Die Merge-Reihe ruht, kein Gate- oder Umsetzer-Lauf ist unterwegs.
+3. **Einspielen:** Der Mensch übernimmt, was er will, je Thema ein signierter Commit, alle in einem Push.
+   Solange die Signatur-Ausnahme ausgesetzt ist, stattdessen ein PR, den er selbst mergt.
+4. **Proben:** die Feuert-Nachweise der geänderten Teile; bei einem Skill seine Auslöse-Evals.
+5. **Weiter:** erst nach grünem Lauf auf `main`. Dann mergen der Haupt-Checkout und **jeder** Worktree
+   `origin/main` lokal, auch wer wartet oder im Vorlauf ist, **ohne Push** (kostet keine CI). Sonst ist G-4
+   für alle rot: Der Arbeitskopie-Abgleich vergleicht jeden Worktree. Gepusht wird wie immer erst auf
+   Platz 1 der Merge-Reihe, dort dann per `git merge origin/main` und Push statt `gh pr update-branch`:
+   Der schriebe auf dem Server einen zweiten Merge, und lokaler und ferner Branch liefen auseinander.
+
+**Außer der Reihe** nur, wenn ein Gate, Hook oder Wächter fälschlich durchlässt oder den Bau ganz
+anhält. Bequemlichkeit ist kein Grund. **Grenze:** Den Termin prüft kein G-Punkt. Feuert-Nachweis keiner.
+
 ## Signierte direkte Commits des Menschen
 
 Die Pipeline auf `main` macht jeden Commit ohne Merge-Vermerk rot

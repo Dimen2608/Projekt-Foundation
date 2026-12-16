@@ -171,7 +171,10 @@
           Ergebnisse in `LEITPLANKEN.md`. Kein Eintrag und kein Ergebnis heißt unentschieden.
 11. - [ ] [M] Projekteigene Sperrdateien (etwa Soll-Bilder eines Bildvergleichs, Token-Datei) in
           `LOCKED_FILES` des Merge-Skripts, in beiden Listen der CI und als Deny-Zeilen — oder
-          keine.
+          keine. `REFERENCE_IMAGES` bleibt `None`, außer das Projekt sperrt seine Soll-Bilder bewusst
+          nicht.
+12. - [ ] [M] Einspielfenster für Sperrpfade festgelegt: {{EINSPIELFENSTER}}, und das Label `sperrpfad`
+          angelegt (`reference/schutz-und-deploy.md`).
 
 **Restgrenze, solange Probe (1) gelingt:** Die Signatur-Ausnahme ist ausgesetzt. Der Mensch nimmt
 seinen Schlüssel mit einem letzten signierten Commit aus `allowed_signers` und mergt Änderungen an

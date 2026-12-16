@@ -6,7 +6,8 @@ description: >-
   Handwerks-Skills, eine Grün-Definition, die ein Merge-Skript statt eines Branch-Schutzes
   prüft, ein blockierendes KI-Gate mit SHA-Bindung, gesperrte Regelpfade, Leitplanken als
   Deny-Regeln außerhalb des Repos, ein Sicherheitskatalog nach ASVS mit Level-Wahl, isolierte
-  Dev-Umgebungen je Worktree und ein Deploy-Weg, auf dem Prod nur der Mensch auslöst. Nicht
+  Dev-Umgebungen je Worktree und ein Deploy-Weg, auf dem Prod nur der Mensch auslöst. Auf Wunsch
+  stuft ein Skript die Prüfungen je PR nach dem Diff ab (S/M/L). Nicht
   verwenden, um ein Projekt vorzubereiten — dann project-foundation —, nicht für einen Bestand
   ohne beschreibbaren Ist-Zustand — dann project-rethink — und nicht, um Arbeit auf mehrere
   Sessions zu verteilen — dann project-orchestrate.
@@ -15,7 +16,8 @@ when_to_use: >-
   „Gate einrichten", „KI-Review-Gate", „grün heißt mergen absichern", „Merge ohne Freigabe
   je PR", „Umsetzer und Test-Autor als Agents", „Sperrpfade für Agents und Hooks", „Prod nur
   durch den Menschen", „Leitplanken und Deny-Regeln für die Bau-Session", „ASVS-Level für den
-  Sicherheitskatalog der Bau-Session", „eigene Dev-Datenbank je Worktree" — oder wenn eine
+  Sicherheitskatalog der Bau-Session", „eigene Dev-Datenbank je Worktree", „Prüfungen pro PR
+  dauern zu lang", „kleine PRs weniger prüfen" — oder wenn eine
   Session künftig selbst mergen soll und niemand sagen kann, was dann den Schutz der
   Einzelfreigabe trägt.
 ---
@@ -69,6 +71,12 @@ KLÄREN → RAHMEN → ROLLEN → GATES → SPERREN → PROBEN → ÜBERGABE
 
 Jeder Schritt endet mit einem prüfbaren Ausgang. Fragen an den Menschen einzeln, je mit
 Empfehlung.
+
+**Nur die PR-Prüfungen dauern zu lang?** Dann nicht die ganze Werkstatt, sondern
+[stufen.md](reference/stufen.md), ab „Vor der Einführung messen“. Steht die Werkstatt schon, kommen die
+Stufen per Werkstatt-PR dazu. Steht sie nicht, sag das zuerst: Ohne Merge-Skript prüft niemand, ob ein
+übersprungener Check entfallen durfte. Ist ein einzelner langsamer Job die Ursache (kein Cache, kaltes
+Image), hilft keine Stufe, sondern dessen Reparatur.
 
 ### 1. KLÄREN
 

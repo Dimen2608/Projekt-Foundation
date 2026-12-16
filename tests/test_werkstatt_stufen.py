@@ -488,6 +488,155 @@ def test_roter_check_verschwindet_nicht_hinter_gleichnamigem(
         merge.check_runs("abc")
 
 
+IMAGE = "tests/bilder/übersicht.png"
+
+
+@pytest.mark.parametrize(
+    ("later", "carried"),
+    [
+        ([[IMAGE]], True),
+        ([[IMAGE], ["tests/bilder/b.png"]], True),
+        ([], True),  # Urteil am Kopf selbst
+        ([[IMAGE, "src/app.py"]], False),
+        ([["src/app.py"], [IMAGE]], False),  # Code versteckt unter einem Bild-Commit
+        ([["tests/bilder/b.png.py"]], False),
+    ],
+)
+def test_gate_ja_ueberdauert_nur_reine_soll_bilder(
+    merge: Any, repo: Repo, monkeypatch: pytest.MonkeyPatch, later: list[list[str]], carried: bool
+) -> None:
+    repo.write("web/page.ts", "c = 2\n")
+    judged = head = repo.commit()
+    for paths in later:
+        for path in paths:
+            repo.write(path, "neu\n")
+        head = repo.commit()
+    assert merge.judged_commit(head, {judged}) == (judged if not later else head)  # Vorgabe: aus
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    assert merge.judged_commit(head, {judged}) == (judged if carried else head)
+
+
+def test_submodul_hinter_ignore_all_beendet_die_ausnahme(
+    merge: Any, repo: Repo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    settings = '[submodule "lib"]\n\tpath = lib\n\turl = ./lib\n\tignore = all\n'
+    repo.write(".gitmodules", settings)
+    repo.git("add", "-A")
+    repo.git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},lib")
+    repo.git("commit", "-m", "submodul")
+    repo.write(IMAGE, "neu\n")
+    repo.git("add", IMAGE)
+    repo.git("update-index", "--cacheinfo", f"160000,{'2' * 40},lib")
+    repo.git("commit", "-m", "bild und submodul")
+    assert not merge.only_reference_images("HEAD")
+
+
+def test_geloeschtes_bild_merge_und_symlink_beenden_die_ausnahme(
+    merge: Any, repo: Repo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    repo.write(IMAGE, "alt\n")
+    assert merge.only_reference_images(repo.commit())
+    blob = repo.git("rev-parse", f"HEAD:{IMAGE}").strip()
+    repo.git("update-index", "--add", "--cacheinfo", f"120000,{blob},tests/bilder/link.png")
+    repo.git("commit", "-m", "link")
+    assert not merge.only_reference_images("HEAD")
+    repo.git("rm", "-q", "--cached", IMAGE)
+    repo.git("commit", "-m", "weg")
+    assert not merge.only_reference_images("HEAD")
+    repo.git("commit", "--allow-empty", "-m", "leer")
+    assert not merge.only_reference_images("HEAD")
+    tree = repo.git("rev-parse", "HEAD^{tree}").strip()
+    merged = repo.git("commit-tree", tree, "-p", "HEAD", "-p", "HEAD~1", "-m", "merge").strip()
+    assert not merge.only_reference_images(merged)
+
+
+@pytest.mark.parametrize(
+    ("urteile", "message"),
+    [
+        (["ja"], None),
+        (["nein"], "ist nein"),  # auch ein nein gilt weiter
+        (["ja", "ja"], "2 Gate-Marker"),
+    ],
+)
+def test_gate_urteil_vor_einem_bild_commit(
+    merge: Any,
+    repo: Repo,
+    monkeypatch: pytest.MonkeyPatch,
+    urteile: list[str],
+    message: str | None,
+) -> None:
+    monkeypatch.setattr(merge, "REFERENCE_IMAGES", re.compile(r"^tests/bilder/.+\.png$"))
+    monkeypatch.setattr(merge, "GATE_AUTHORS", ("gate",))
+    monkeypatch.setattr(merge, "WORKSHOP_PATHS", (".github/",))
+    repo.write("web/page.ts", "c = 2\n")
+    judged = repo.commit()
+    repo.write(IMAGE, "neu\n")
+    head = repo.commit()
+    text = "## Geprüft\nDiff gelesen, Tests ausgeführt, Bilder gesehen\n"
+    comments = [
+        {
+            "author": {"login": "gate"},
+            "body": f"<!-- werkstatt-gate v1 sha={judged} urteil={u} -->\n{text}",
+        }
+        for u in urteile
+    ]
+    monkeypatch.setattr(merge, "gh_json", lambda *args: {"comments": comments})
+    if message is None:
+        merge.g8_gate("1", head, "bau", ["web/page.ts", IMAGE])
+    else:
+        with pytest.raises(merge.Red, match=message):
+            merge.g8_gate("1", head, "bau", ["web/page.ts", IMAGE])
+
+
+@pytest.mark.parametrize(
+    ("name", "conclusion", "steps", "red"),
+    [
+        ("tests", "failure", ["success", "failure"], True),
+        ("tests", "cancelled", ["failure", "cancelled"], True),  # erst rot, dann abgebrochen
+        ("tests", "timed_out", ["cancelled"], True),
+        ("tests", "cancelled", ["success", None, "Zeitgrenze"], True),  # so meldet es GitHub
+        ("tests", "cancelled", ["success", "cancelled"], False),
+        ("tests", "failure", ["success", None], False),  # Runner verloren
+        ("kein-pflicht-check", "failure", ["failure"], False),
+    ],
+)
+def test_neustart_heilt_nur_einen_abbruch(
+    merge: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    conclusion: str,
+    steps: list[str | None],
+    red: bool,
+) -> None:
+    late = "Zeitgrenze" in steps
+    job = {
+        "id": 70,
+        "name": name,
+        "conclusion": conclusion,
+        "steps": [{"conclusion": s} for s in steps if s != "Zeitgrenze"],
+    }
+    note = "The job has exceeded the maximum execution time of 30m0s"
+
+    def fake(*args: str) -> object:
+        if "head_sha=abc" in args[1]:
+            runs = [{"id": 7, "run_attempt": 3}, {"id": 8, "run_attempt": 1}]
+            return {"total_count": 2, "workflow_runs": runs}
+        if "/check-runs/70/annotations" in args[1]:
+            return [{"message": note if late else "The operation was canceled."}]
+        assert "/runs/7/attempts/" in args[1] and "/attempts/3/" not in args[1]
+        jobs = [job] if "/attempts/2/" in args[1] else []
+        return {"total_count": len(jobs), "jobs": jobs}
+
+    monkeypatch.setattr(merge, "gh_json", fake)
+    if red:
+        with pytest.raises(merge.Red, match="Versuch 2 rot"):
+            merge.g1_reruns("abc")
+    else:
+        merge.g1_reruns("abc")
+
+
 def test_ohne_stufen_bleibt_alles_beim_alten(merge: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """Vorgabe der Vorlage: STAGE_SCRIPT leer. Dann zaehlt der juengste Lauf, kein Volllauf."""
     assert _load("merge-gruen").STAGE_SCRIPT == ""

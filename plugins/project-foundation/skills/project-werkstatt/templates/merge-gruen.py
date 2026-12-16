@@ -37,6 +37,7 @@ import re
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 REPO_SLUG = "{{REPO_SLUG}}"  # owner/name
 REQUIRED_CHECKS_FILE = "{{PFLICHT_CHECK_LISTE}}"  # Datei im Repo, ein Check-Name je Zeile
@@ -57,6 +58,11 @@ LOCKED_PATHS = re.compile(
 # Weitere einzelne Dateien des Projekts per Entscheidung, z. B. eine Token-Datei, die ein
 # Bildvergleich byte-gleich verlangt. Regeldatei und jede CLAUDE.md deckt LOCKED_PATHS ab.
 LOCKED_FILES: tuple[str, ...] = ()
+# Soll-Bilder, die das Gate-Ja ueberdauern duerfen, z. B. re.compile(r"^tests/bilder/.+\.png$").
+# None: Jeder neue Commit braucht ein neues Urteil. Siehe reference/gruen-und-gate.md.
+REFERENCE_IMAGES: re.Pattern[str] | None = None
+# --ignore-submodules=none: Sonst verschweigt `ignore = all` in .gitmodules einen neuen Stand.
+DIFF = ("--no-renames", "--ignore-submodules=none", "-z")
 LOCKED_DIRS = (
     ":(icase).claude/agents",
     ":(icase).claude/hooks",
@@ -104,7 +110,7 @@ def changed_files(pr: str, sha: str) -> list[str]:
         raise Red(f"G-2: PR-Kopf hat sich bewegt ({sha} gegen geholt {fetched}) -- neu starten")
     # -z: Ohne das maskiert git Pfade mit Umlauten in Anfuehrungszeichen, und ein Sperrpfad-Muster
     # mit ^ greift nicht mehr.
-    diff = run("git", "diff", "--no-renames", "--name-only", "-z", f"origin/main...{sha}")
+    diff = run("git", "diff", *DIFF, "--name-only", f"origin/main...{sha}")
     return [path for path in diff.split("\0") if path]
 
 
@@ -165,6 +171,46 @@ def g1_checks(runs: dict[str, dict[str, object]], may_skip: object = ()) -> None
             continue
         if conclusion != "success":
             raise Red(f"G-1: Pflicht-Check {name!r} ist {conclusion!r}, nicht success")
+
+
+def was_red(job: dict[str, Any]) -> bool:
+    """Gescheitert, nicht nur abgebrochen? Ein verlorener Runner hat keinen roten Schritt."""
+    if any(step["conclusion"] == "failure" for step in job.get("steps") or []):
+        return True
+    if job["conclusion"] != "cancelled":
+        return bool(job["conclusion"] == "timed_out")
+    # Die Zeitgrenze meldet GitHub als `cancelled`; nur die Annotation verraet sie. Ein haengender
+    # Test ist ein Fund, kein Abbruch.
+    url = f"repos/{REPO_SLUG}/check-runs/{job['id']}/annotations?per_page=100"
+    notes = gh_json("api", url)
+    assert isinstance(notes, list)
+    return any("maximum execution time" in (note["message"] or "") for note in notes)
+
+
+def g1_reruns(sha: str) -> None:
+    """Ein roter Pflicht-Check bleibt rot, auch wenn ein Neustart auf derselben SHA gruen wird.
+
+    Neu starten darf man nur nach einem Abbruch. Die API zeigt am Commit nur den letzten Versuch,
+    deshalb liest das Skript die frueheren nach.
+    """
+    required = required_checks()
+    data = gh_json("api", f"repos/{REPO_SLUG}/actions/runs?head_sha={sha}&per_page=100")
+    assert isinstance(data, dict)
+    if data["total_count"] > len(data["workflow_runs"]):
+        raise Red("G-1: zu viele Laeufe zum PR-Kopf, Liste unvollstaendig")
+    for ci_run in data["workflow_runs"]:
+        for attempt in range(1, ci_run["run_attempt"]):
+            url = f"repos/{REPO_SLUG}/actions/runs/{ci_run['id']}/attempts/{attempt}/jobs"
+            page = gh_json("api", f"{url}?per_page=100")
+            assert isinstance(page, dict)
+            if page["total_count"] > len(page["jobs"]):
+                raise Red("G-1: zu viele Jobs im Lauf, Liste unvollstaendig")
+            for job in page["jobs"]:
+                if job["name"] in required and was_red(job):
+                    raise Red(
+                        f"G-1: {job['name']!r} war in Versuch {attempt} rot, ein Neustart hebt "
+                        "das nicht auf -- beheben, neuer Commit"
+                    )
 
 
 def g3_up_to_date(sha: str) -> None:
@@ -291,6 +337,31 @@ def scope_is_filled(body: str) -> bool:
     return len(re.findall(r"[^\W_]", match.group(1))) >= MIN_SCOPE_CHARS
 
 
+def only_reference_images(commit: str) -> bool:
+    """Aendert dieser Commit nur Soll-Bilder? Ein Merge, eine Loeschung oder ein Symlink: nein."""
+    if REFERENCE_IMAGES is None or len(run("git", "log", "-1", "--format=%P", commit).split()) != 1:
+        return False
+    raw = run("git", "diff", *DIFF, "--raw", f"{commit}^", commit).split("\0")
+    changes = list(zip(raw[0::2], raw[1::2], strict=False))  # ":alt neu sha sha Art", Pfad
+    for meta, path in changes:
+        # Modus 100644 vorher (oder neu) und nachher: kein Symlink, kein Submodul, keine Loeschung.
+        old, new = meta.lstrip(":").split()[:2]
+        regular = new == "100644" and old in ("000000", "100644")
+        if not regular or not REFERENCE_IMAGES.search(path):
+            return False
+    return bool(changes)
+
+
+def judged_commit(sha: str, marked: set[str]) -> str:
+    """Juengster Commit mit Urteil, wenn danach nur Soll-Bilder kamen; sonst der PR-Kopf."""
+    commit = sha
+    while commit not in marked:
+        if not only_reference_images(commit):
+            return sha
+        commit = run("git", "rev-parse", f"{commit}^").strip()
+    return commit
+
+
 def g8_gate(pr: str, sha: str, author: str, files: list[str]) -> None:
     if author in DEPENDABOT_LOGINS and not any(is_workshop(f) for f in files):
         return
@@ -307,12 +378,13 @@ def g8_gate(pr: str, sha: str, author: str, files: list[str]) -> None:
         verdicts.append((match.group(1), match.group(2), comment["body"]))
     if sum(1 for _, verdict, _ in verdicts if verdict == "nein") >= 2:
         raise Red("G-8: zweites Gate-nein im PR -- PR bleibt ungemergt, naechster Block")
-    at_head = [v for v in verdicts if v[0] == sha]
+    judged = judged_commit(sha, {v[0] for v in verdicts})
+    at_head = [v for v in verdicts if v[0] == judged]
     if len(at_head) != 1:
-        raise Red(f"G-8: {len(at_head)} Gate-Marker zur Kopf-SHA, verlangt genau einer")
+        raise Red(f"G-8: {len(at_head)} Gate-Marker zu {judged}, verlangt genau einer")
     _, verdict, body = at_head[0]
     if verdict != "ja":
-        raise Red("G-8: Gate-Urteil zur Kopf-SHA ist nein")
+        raise Red(f"G-8: Gate-Urteil zu {judged} ist nein")
     if not scope_is_filled(body):
         raise Red("G-8: Gate-Urteil ohne Pruefumfang")
 
@@ -333,6 +405,7 @@ def main(argv: list[str]) -> int:
         if stage:
             g1_stage(runs, stage)
         g1_checks(runs, stage["entfaellt"] if stage else ())
+        g1_reruns(sha)
         # G-2: Merge per --match-head-commit; SHA-Vergleich des Testberichts offen (Docstring).
         g3_up_to_date(sha)
         g4_locked_paths(files)

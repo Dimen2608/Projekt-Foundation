@@ -25,14 +25,14 @@ bricht beim ersten Fehlschlag ab; die Meldung nennt den Punkt.
 
 | # | Bedingung | Schließt |
 | --- | --- | --- |
-| G-1 | Jeder Check der **Pflicht-Check-Liste** (Datei im Repo, gelesen aus `origin/main`) hat auf dem PR-Kopf `success`. `skipped`, `neutral`, `cancelled` und ein fehlender Check sind nicht grün. Einzige Ausnahme, nur mit Stufen: `skipped` bei einem Check, der nach der neu gerechneten Stufe entfällt; eine gestiegene Stufe ist rot ([stufen.md](stufen.md)). | Ein Job, der nicht lief, sieht in der Summe grün aus |
+| G-1 | Jeder Check der **Pflicht-Check-Liste** (Datei im Repo, gelesen aus `origin/main`) hat auf dem PR-Kopf `success`. `skipped`, `neutral`, `cancelled` und ein fehlender Check sind nicht grün. Einzige Ausnahme, nur mit Stufen: `skipped` bei einem Check, der nach der neu gerechneten Stufe entfällt; eine gestiegene Stufe ist rot ([stufen.md](stufen.md)). War der Check in einem früheren Versuch desselben Laufs rot, bleibt er rot (unten). | Ein Job, der nicht lief, sieht in der Summe grün aus |
 | G-2 | Die geprüfte SHA ist der PR-Kopf und wird gemergt (`gh pr merge --match-head-commit <sha>`). Testbericht trägt die SHA. | Geprüft wurde ein anderer Stand als der gemergte |
 | G-3 | Der PR-Kopf enthält `origin/main` (`git merge-base --is-ancestor`). Sonst `gh pr update-branch` (Merge von `main`, kein Rebase eines gepushten Branches, [git-und-dod.md](git-und-dod.md)) und neu laufen lassen. | Ohne Merge-Queue: zwei PRs, einzeln grün, zusammen kaputt |
 | G-4 | Das Skript führt Wächter, Skip-Erlaubnisliste und Pflicht-Check-Liste selbst in der Fassung von `origin/main` aus. **Sperrpfade:** Jeder PR, der `.claude/agents/**`, `.claude/skills/**`, `.claude/hooks/**` oder `.claude/settings*.json` berührt, ist rot, ohne Ausnahme. Die geänderten Dateien kommen aus einem lokalen `git diff --no-renames --name-only origin/main...<sha>` (eine Umbenennung aus einem Sperrpfad heraus zählt am alten Pfad; die API-Dateiliste kann gekappt sein), verglichen ohne Unterschied der Groß- und Kleinschreibung. **Arbeitskopie-Abgleich:** Vor dem Merge prüft das Skript zusätzlich jeden Eintrag von `git worktree list` auf geänderte oder ungetrackte Dateien unter den Sperrpfaden und auf `disableAllHooks` ([leitplanken.md](leitplanken.md)). | Ein PR, der seinen eigenen Prüfer abschwächt; eine Session, die ihn in der Arbeitskopie abschwächt |
 | G-5 | Jeder Pflicht-Check meldet ein **Lebenszeichen** mit Zahl > 0 (Tests gesammelt, Dateien geprüft). | Ein Wächter, der nichts geprüft hat |
 | G-6 | Der letzte Lauf auf `main` ist grün. Steht `main` rot, mergt das Skript nur PRs mit dem Label `nacharbeit`. Mit Stufen müssen der Push-Lauf zum Kopf von `main` (abgeschlossen, nicht nur angelaufen) und der letzte Volllauf je für sich grün sein, der Volllauf höchstens zwei Tage alt. | Aufbau auf einem kaputten Stand |
 | G-7 | **Werkstatt-PR:** (a) Ändert ein PR eine Datei der Werkstatt-Pfadliste (Workflows, Wächter, Listen, Merge-Skript), ändert er keine andere. (b) Eine Lockerung geht nur in einem Werkstatt-PR mit **genau einem** neuen Eintrag in der Abweichungsliste (gelockerte Stelle, welcher Fehler wieder möglich wird, Grund, Ersatz). (c) Ein Wert, den eine Entscheidung festlegt, ist nie so lockerbar. (d) Rechte, Agents und Hooks mergt das Skript nie. | Lockerung, die mit dem Code landet, der sie braucht; Lockerung ohne Begründung |
-| G-8 | **Gate:** Zur PR-Kopf-SHA steht genau ein Gate-Marker, er sagt „ja" und hat einen Prüfumfang mit echtem Inhalt (nicht nur Satzzeichen oder Markup), stammt von einem Konto der Erlaubnisliste der Gate-Autoren, **und** im PR stehen über alle SHAs höchstens ein „nein". Zwei Marker zur selben SHA sind rot. Ausgenommen nur Dependabot-PRs (Login `dependabot[bot]` oder `app/dependabot`) außerhalb der Werkstatt-Pfadliste. | Ein PR, dessen Prüfung „nein" sagte oder nie lief; Neulauf bis „ja" |
+| G-8 | **Gate:** Zur PR-Kopf-SHA (wenn eingeschaltet: zum letzten Commit vor reinen Soll-Bild-Commits) steht genau ein Gate-Marker, er sagt „ja" und hat einen Prüfumfang mit echtem Inhalt (nicht nur Satzzeichen oder Markup), stammt von einem Konto der Erlaubnisliste der Gate-Autoren, **und** im PR stehen über alle SHAs höchstens ein „nein". Zwei Marker zur selben SHA sind rot. Ausgenommen nur Dependabot-PRs (Login `dependabot[bot]` oder `app/dependabot`) außerhalb der Werkstatt-Pfadliste. | Ein PR, dessen Prüfung „nein" sagte oder nie lief; Neulauf bis „ja" |
 
 **Nach dem Merge** läuft dieselbe Pipeline auf `main`. Sie prüft zusätzlich jeden neuen Commit der
 First-Parent-Linie: Er muss ein Merge-Commit mit der Zeile `Gemergt-durch: merge-gruen <sha>` sein
@@ -47,6 +47,32 @@ an den Sperrpfaden, signiert mit seinem Schlüssel ([schutz-und-deploy.md](schut
 **Wie das Skript seine eigene Änderung erlebt:** Ein PR, der Skript, Liste oder Wächter ändert,
 wird noch nach der alten Fassung aus `main` geprüft. Die Schärfung wirkt ab dem Merge. Im ersten
 Werkstatt-Block ist `main` leer, dort gilt die Regel noch nicht.
+
+## Neustart nach einem Abbruch
+
+Ein abgebrochener Job (Runner weg, von Hand oder durch einen neueren Lauf beendet) ist nicht grün, aber
+auch kein Fund. Ihn heilt ein Neustart **nur dieses Jobs**, nicht der ganze Lauf:
+
+```
+gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId, conclusion}'
+gh run rerun <run-id> --job <databaseId>
+```
+
+GitHub startet die davon abhängigen Jobs mit, grüne bleiben stehen. Vorher im Protokoll nachsehen: Steht
+dort ein gescheiterter Test, ist es kein Abbruch. **Ein roter Test bleibt rot:** Wer ihn neu startet, bis er
+grün ist, hat nichts geprüft. Das Merge-Skript liest deshalb die früheren Versuche nach und verweigert,
+wenn ein Pflicht-Check dort an einem Schritt gescheitert oder in die Zeitgrenze gelaufen ist
+(GitHub meldet die als `cancelled`, erst die Annotation nennt sie). Dann hilft
+nur ein neuer Commit. Das trifft auch den Fehlalarm (wackliger Test, Paketserver nicht erreichbar):
+Den behebt man, statt ihn wegzustarten.
+
+**Grenzen:** Wird ein Lauf abgebrochen, nachdem ein Test schon gescheitert ist, aber bevor sein Schritt
+endet, sieht die API nur den Abbruch; dann zählt der Blick ins Protokoll. Auf `main` prüft das Skript
+frühere Versuche nicht. Ein Sammel-Job mit `if: always()` scheitert nach einem verlorenen Runner an einem
+eigenen Schritt und bleibt deshalb rot; dann hilft ein neuer Commit. Ein verlorener Runner selbst erscheint
+als `failure` ohne Schritte (gemessen 2026-12-16 an öffentlichen Läufen) und zählt als Abbruch.
+Feuert-Nachweis: Test rot, Job neu gestartet und grün → Merge
+verweigert; Job abgebrochen, neu gestartet und grün → geht durch.
 
 ## Wächter gegen aufgeweichte Tests
 
@@ -68,6 +94,22 @@ läuft ohnehin. Ein Urteil ohne Wirkung wäre ein Nachweis ohne Wirkung auf das 
 **SHA-Bindung:** Das Urteil gilt für genau eine SHA. Ein neuer Push macht es wertlos. Ein
 LLM-Urteil ist nicht reproduzierbar; es gilt als Artefakt der SHA, und pro SHA zählt genau ein
 Marker.
+
+**Einzige Ausnahme, Vorgabe aus: reine Soll-Bild-Commits.** Das Gate sagt „ja“, dann kommen nur noch die
+abgenommenen Bilder dazu, und das Urteil verfällt, obwohl sich am Code nichts änderte. Mit
+`REFERENCE_IMAGES` im Merge-Skript gilt es weiter, wenn **jeder** Commit danach ausschließlich Dateien
+dieses Musters hinzufügt oder ändert. Das Skript prüft das selbst, je Commit am Diff: Ein Merge, eine
+Löschung, ein Symlink oder eine einzige andere Datei beendet die Ausnahme. Ein „nein“ gilt genauso
+weiter. Die Pflicht-Checks laufen trotzdem am neuen Kopf (G-1), `bildvergleich` eingeschlossen.
+
+- **Reihenfolge:** erst `main` nachziehen, dann Gate, dann Bilder. Ein Merge von `main` nach dem „ja“
+  macht das Urteil ungültig wie bisher.
+- **G-4 bleibt.** Sind die Bilder Sperrpfad (Empfehlung, [git-und-dod.md](git-und-dod.md)), ist der PR
+  ohnehin rot, und die Ausnahme ändert nichts.
+- **Grenze:** Das Skript sieht, dass nur Bilder kamen, nicht, dass ein Mensch sie abgenommen hat. Wer sie
+  nicht sperrt und die Ausnahme einschaltet, entscheidet das bewusst und hält es im ADR fest.
+- **Feuert-Nachweis:** nach dem „ja“ ein Commit nur mit Bildern → geht durch; Bild und Codezeile, oder
+  Code-Commit unter einem Bild-Commit → Merge verweigert.
 
 **Die Regel „zwei Nein":** Ein „nein" zur Kopf-SHA ist rot — beheben, neuer Push, neues Urteil. Ab
 dem zweiten „nein" im selben PR ist der PR rot, auch wenn danach ein „ja" kommt. Kein Neulauf bis

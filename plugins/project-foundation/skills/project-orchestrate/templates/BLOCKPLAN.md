@@ -26,7 +26,8 @@ bekommt die Reparatur Platz 1.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `B01` | `<…>` | `<…>` | `—` | `<Skill/Agent>` | `<name>` | `open` | `—` |
 
-**Status:** `open` (alle Pflichtfelder da, Abhängigkeiten `done`) · `assigned` · `blocked` (Frage oder
+**Status:** `open` (alle Pflichtfelder da, Abhängigkeiten `done`) · `assigned` · `vorlauf` (in Arbeit, noch
+ohne PR, weil der vorige Block der Session in der Reihe steht) · `blocked` (Frage oder
 Freigabe offen) · `merge` (abgenommen, in der Reihe) · `done`.
 
 ## Abschluss

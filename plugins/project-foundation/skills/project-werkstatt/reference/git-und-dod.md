@@ -56,9 +56,24 @@ den Block.
 **GA-4 Merge-Reihe, ab zwei offenen PRs.** Gebaut wird parallel, nachgezogen und gemergt wird einzeln.
 Jeder Merge macht die übrigen PRs alt (G-3). Holen alle zugleich `main`, belegen sie die Runner, und
 nur einer davon wird mergefähig. Deshalb zieht nur der vorderste PR nach, fährt CI und Gate und mergt;
-der nächste folgt nach grünem Push-Lauf auf `main`. Wer wartet, bleibt am eigenen Stand. **Grenze:** Die
+der nächste folgt nach grünem Push-Lauf auf `main`. Wer wartet, bleibt am eigenen Stand
+und bereitet im eigenen Worktree den nächsten Block vor, wenn der keine Datei teilt und nicht abhängt;
+ein PR dafür öffnet erst nach dem Merge. Nur nach einem Einspielfenster mergen alle Worktrees
+`origin/main` lokal, ohne Push ([schutz-und-deploy.md](schutz-und-deploy.md)). **Grenze:** Die
 Reihe führt, wer die Blöcke vergibt; kein G-Punkt prüft sie, ein Verstoß kostet Laufzeit.
 Mit Stufen wartet G-6 zusätzlich auf den Push-Lauf zum Kopf von `main`, weil dort Pflicht-Checks nachlaufen.
+
+**GA-5 Migrationsnummer erst beim Nachziehen.** Verhindert, dass zwei parallele Blöcke dieselbe Nummer
+oder denselben Vorgänger tragen und der zweite nach dem Warten umgebaut werden muss. Im Branch heißt
+die Migration vorläufig (Blockname statt Nummer, wo das Werkzeug es erlaubt) und wird so getestet.
+Nummer und Vorgänger setzt erst der vorderste PR der Merge-Reihe, in einem Zug: `git merge origin/main`
+lokal statt `gh pr update-branch`, Nummer setzen, committen, Umsetzer-Kette neu fahren (der Baum ist ein
+anderer), **einmal** pushen. So fallen CI und Gate nur einmal an. Nichts außer der Migration selbst nennt die Nummer, auch
+kein Test und kein Text. Danach die Dev-DB neu aufbauen: Sie kennt die Migration noch unter dem
+vorläufigen Namen. Eine Migration, die auf `main` liegt, wird nie umnummeriert. Geprüft durch D-6 (ein
+Head). Feuert-Nachweis: zwei Branches mit demselben Vorgänger, der zweite nach dem Merge des ersten →
+D-6 rot; nach dem Umsetzen → grün. Bei Werkzeugen mit Zeitstempel statt Nummer gilt dasselbe für den
+Zeitstempel.
 
 **Repo-Einstellungen, setzt der Mensch beim Aufsetzen:** automatisch löschen an, Squash- und
 Rebase-Merge aus. Der Merge-Vermerk verlangt Merge-Commits; so verweigert der Server den falschen
@@ -112,7 +127,8 @@ Seed-Daten, selbst gehostete Schrift mit `document.fonts.ready`. **Soll-Bilder u
 Sperrpfad:** Ein neues Soll legt die Bau-Session in einen eigenen PR, den das Merge-Skript nie mergt;
 der Mensch übernimmt die Bilder mit signiertem Commit. Preis, benannt: Jede gewollte
 Oberflächenänderung wartet auf den Menschen. Ein „ist gewollt“ der Bau-Session macht den Vergleich
-nicht grün, nur das neue Soll. Fehlalarm (rot, auf derselben SHA ohne Änderung grün) zählt ein
+nicht grün, nur das neue Soll. Sperrt ein Projekt die Bilder bewusst nicht, kann das Gate-„ja“ reine
+Bild-Commits überdauern ([gruen-und-gate.md](gruen-und-gate.md), SHA-Bindung). Fehlalarm (rot, auf derselben SHA ohne Änderung grün) zählt ein
 Wochenzähler.
 
 Feuert-Nachweis: Farbwert im Code statt in der Token-Datei → rot; wertgleiches Farbliteral im Code →
