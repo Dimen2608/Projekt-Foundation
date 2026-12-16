@@ -87,10 +87,11 @@ Werkstatt getrennt. D-10 `nacharbeit` gesetzt, wenn der PR einen gemergten Fehle
 
 Branch je Block von aktuellem `origin/main`: `bau/<block>-<kurz>`, `nacharbeit/<pr>-<kurz>`,
 `werkstatt/<kurz>`. Commits mit Blocknummer im Betreff und dem Warum im Rumpf. Kein Draft-PR.
-Hinter `origin/main`: `gh pr update-branch`, kein Rebase eines gepushten Branches. Nummer und Vorgänger einer
-Migration erst nach diesem Schritt setzen, vor CI und Gate. Kein `--force`,
-kein `--no-verify`, kein `git reset --hard`. Nach dem zweiten Gate-„nein“ bleibt der PR offen mit
-Label `gate-nein`. Nach dem Merge: `git fetch --prune`, `git worktree remove`, `git branch -d`.
+Hinter `origin/main`: `gh pr update-branch`, kein Rebase eines gepushten Branches. Nummer und
+Vorgänger einer Migration erst nach diesem Schritt setzen, vor CI und Gate. Kein `--force`, kein
+`--no-verify`, kein `git reset --hard`, kein Neustart eines roten Tests (nur ein abgebrochener Job,
+einzeln: `gh run rerun <run> --job <id>`). Nach dem zweiten Gate-„nein“ bleibt der PR offen mit Label
+`gate-nein`. Nach dem Merge: `git fetch --prune`, `git worktree remove`, `git branch -d`.
 
 **PR-Text, Felder:** (1) Block und Soll-Quelle. (2) Abnahmekriterium wörtlich. (3) Was und warum.
 (4) Wie verifiziert: Befehl und Ergebnis, kein „Tests grün“. (5) Abweichungseintrag: ja/nein.

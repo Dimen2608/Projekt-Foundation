@@ -488,6 +488,43 @@ def test_roter_check_verschwindet_nicht_hinter_gleichnamigem(
         merge.check_runs("abc")
 
 
+@pytest.mark.parametrize(
+    ("name", "conclusion", "steps", "red"),
+    [
+        ("tests", "failure", ["success", "failure"], True),
+        ("tests", "cancelled", ["failure", "cancelled"], True),  # erst rot, dann abgebrochen
+        ("tests", "timed_out", ["cancelled"], True),
+        ("tests", "cancelled", ["success", "cancelled"], False),
+        ("tests", "failure", ["success", None], False),  # Runner verloren
+        ("kein-pflicht-check", "failure", ["failure"], False),
+    ],
+)
+def test_neustart_heilt_nur_einen_abbruch(
+    merge: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    conclusion: str,
+    steps: list[str | None],
+    red: bool,
+) -> None:
+    job = {"name": name, "conclusion": conclusion, "steps": [{"conclusion": s} for s in steps]}
+
+    def fake(*args: str) -> object:
+        if "head_sha=abc" in args[1]:
+            runs = [{"id": 7, "run_attempt": 3}, {"id": 8, "run_attempt": 1}]
+            return {"total_count": 2, "workflow_runs": runs}
+        assert "/runs/7/attempts/" in args[1] and "/attempts/3/" not in args[1]
+        jobs = [job] if "/attempts/2/" in args[1] else []
+        return {"total_count": len(jobs), "jobs": jobs}
+
+    monkeypatch.setattr(merge, "gh_json", fake)
+    if red:
+        with pytest.raises(merge.Red, match="Versuch 2 rot"):
+            merge.g1_reruns("abc")
+    else:
+        merge.g1_reruns("abc")
+
+
 def test_ohne_stufen_bleibt_alles_beim_alten(merge: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """Vorgabe der Vorlage: STAGE_SCRIPT leer. Dann zaehlt der juengste Lauf, kein Volllauf."""
     assert _load("merge-gruen").STAGE_SCRIPT == ""

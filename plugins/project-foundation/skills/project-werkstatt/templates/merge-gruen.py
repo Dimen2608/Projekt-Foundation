@@ -167,6 +167,34 @@ def g1_checks(runs: dict[str, dict[str, object]], may_skip: object = ()) -> None
             raise Red(f"G-1: Pflicht-Check {name!r} ist {conclusion!r}, nicht success")
 
 
+def g1_reruns(sha: str) -> None:
+    """Ein roter Pflicht-Check bleibt rot, auch wenn ein Neustart auf derselben SHA gruen wird.
+
+    Neu starten darf man nur nach einem Abbruch. Die API zeigt am Commit nur den letzten Versuch,
+    deshalb liest das Skript die frueheren nach. Ein verlorener Runner meldet `failure` ohne
+    gescheiterten Schritt; das zaehlt als Abbruch.
+    """
+    required = required_checks()
+    data = gh_json("api", f"repos/{REPO_SLUG}/actions/runs?head_sha={sha}&per_page=100")
+    assert isinstance(data, dict)
+    if data["total_count"] > len(data["workflow_runs"]):
+        raise Red("G-1: zu viele Laeufe zum PR-Kopf, Liste unvollstaendig")
+    for ci_run in data["workflow_runs"]:
+        for attempt in range(1, ci_run["run_attempt"]):
+            url = f"repos/{REPO_SLUG}/actions/runs/{ci_run['id']}/attempts/{attempt}/jobs"
+            page = gh_json("api", f"{url}?per_page=100")
+            assert isinstance(page, dict)
+            if page["total_count"] > len(page["jobs"]):
+                raise Red("G-1: zu viele Jobs im Lauf, Liste unvollstaendig")
+            for job in page["jobs"]:
+                failed_step = any(s["conclusion"] == "failure" for s in job.get("steps") or [])
+                if job["name"] in required and (failed_step or job["conclusion"] == "timed_out"):
+                    raise Red(
+                        f"G-1: {job['name']!r} war in Versuch {attempt} rot, ein Neustart hebt "
+                        "das nicht auf -- beheben, neuer Commit"
+                    )
+
+
 def g3_up_to_date(sha: str) -> None:
     probe = subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", sha])
     if probe.returncode != 0:
@@ -333,6 +361,7 @@ def main(argv: list[str]) -> int:
         if stage:
             g1_stage(runs, stage)
         g1_checks(runs, stage["entfaellt"] if stage else ())
+        g1_reruns(sha)
         # G-2: Merge per --match-head-commit; SHA-Vergleich des Testberichts offen (Docstring).
         g3_up_to_date(sha)
         g4_locked_paths(files)

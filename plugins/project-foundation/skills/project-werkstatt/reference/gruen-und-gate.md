@@ -25,7 +25,7 @@ bricht beim ersten Fehlschlag ab; die Meldung nennt den Punkt.
 
 | # | Bedingung | Schließt |
 | --- | --- | --- |
-| G-1 | Jeder Check der **Pflicht-Check-Liste** (Datei im Repo, gelesen aus `origin/main`) hat auf dem PR-Kopf `success`. `skipped`, `neutral`, `cancelled` und ein fehlender Check sind nicht grün. Einzige Ausnahme, nur mit Stufen: `skipped` bei einem Check, der nach der neu gerechneten Stufe entfällt; eine gestiegene Stufe ist rot ([stufen.md](stufen.md)). | Ein Job, der nicht lief, sieht in der Summe grün aus |
+| G-1 | Jeder Check der **Pflicht-Check-Liste** (Datei im Repo, gelesen aus `origin/main`) hat auf dem PR-Kopf `success`. `skipped`, `neutral`, `cancelled` und ein fehlender Check sind nicht grün. Einzige Ausnahme, nur mit Stufen: `skipped` bei einem Check, der nach der neu gerechneten Stufe entfällt; eine gestiegene Stufe ist rot ([stufen.md](stufen.md)). War der Check in einem früheren Versuch desselben Laufs rot, bleibt er rot (unten). | Ein Job, der nicht lief, sieht in der Summe grün aus |
 | G-2 | Die geprüfte SHA ist der PR-Kopf und wird gemergt (`gh pr merge --match-head-commit <sha>`). Testbericht trägt die SHA. | Geprüft wurde ein anderer Stand als der gemergte |
 | G-3 | Der PR-Kopf enthält `origin/main` (`git merge-base --is-ancestor`). Sonst `gh pr update-branch` (Merge von `main`, kein Rebase eines gepushten Branches, [git-und-dod.md](git-und-dod.md)) und neu laufen lassen. | Ohne Merge-Queue: zwei PRs, einzeln grün, zusammen kaputt |
 | G-4 | Das Skript führt Wächter, Skip-Erlaubnisliste und Pflicht-Check-Liste selbst in der Fassung von `origin/main` aus. **Sperrpfade:** Jeder PR, der `.claude/agents/**`, `.claude/skills/**`, `.claude/hooks/**` oder `.claude/settings*.json` berührt, ist rot, ohne Ausnahme. Die geänderten Dateien kommen aus einem lokalen `git diff --no-renames --name-only origin/main...<sha>` (eine Umbenennung aus einem Sperrpfad heraus zählt am alten Pfad; die API-Dateiliste kann gekappt sein), verglichen ohne Unterschied der Groß- und Kleinschreibung. **Arbeitskopie-Abgleich:** Vor dem Merge prüft das Skript zusätzlich jeden Eintrag von `git worktree list` auf geänderte oder ungetrackte Dateien unter den Sperrpfaden und auf `disableAllHooks` ([leitplanken.md](leitplanken.md)). | Ein PR, der seinen eigenen Prüfer abschwächt; eine Session, die ihn in der Arbeitskopie abschwächt |
@@ -47,6 +47,29 @@ an den Sperrpfaden, signiert mit seinem Schlüssel ([schutz-und-deploy.md](schut
 **Wie das Skript seine eigene Änderung erlebt:** Ein PR, der Skript, Liste oder Wächter ändert,
 wird noch nach der alten Fassung aus `main` geprüft. Die Schärfung wirkt ab dem Merge. Im ersten
 Werkstatt-Block ist `main` leer, dort gilt die Regel noch nicht.
+
+## Neustart nach einem Abbruch
+
+Ein abgebrochener Job (Runner weg, von Hand oder durch einen neueren Lauf beendet) ist nicht grün, aber
+auch kein Fund. Ihn heilt ein Neustart **nur dieses Jobs**, nicht der ganze Lauf:
+
+```
+gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId, conclusion}'
+gh run rerun <run-id> --job <databaseId>
+```
+
+GitHub startet die davon abhängigen Jobs mit, grüne bleiben stehen. Vorher im Protokoll nachsehen: Steht
+dort ein gescheiterter Test, ist es kein Abbruch. **Ein roter Test bleibt rot:** Wer ihn neu startet, bis er
+grün ist, hat nichts geprüft. Das Merge-Skript liest deshalb die früheren Versuche nach und verweigert,
+wenn ein Pflicht-Check dort an einem Schritt gescheitert oder in die Zeitgrenze gelaufen ist. Dann hilft
+nur ein neuer Commit. Das trifft auch den Fehlalarm (wackliger Test, Paketserver nicht erreichbar):
+Den behebt man, statt ihn wegzustarten.
+
+**Grenzen:** Wird ein Lauf abgebrochen, nachdem ein Test schon gescheitert ist, aber bevor sein Schritt
+endet, sieht die API nur den Abbruch; dann zählt der Blick ins Protokoll. Auf `main` prüft das Skript
+frühere Versuche nicht. Dass ein verlorener Runner als `failure` ohne gescheiterten Schritt erscheint,
+ist eine Annahme, bis die Probe läuft. Feuert-Nachweis: Test rot, Job neu gestartet und grün → Merge
+verweigert; Job abgebrochen, neu gestartet und grün → geht durch.
 
 ## Wächter gegen aufgeweichte Tests
 
