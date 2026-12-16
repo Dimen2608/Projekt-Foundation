@@ -36,7 +36,7 @@ vorher die Freigabe des Menschen getragen hat. Du baust keinen Produktcode.
 | `project-orchestrate` | Wie wird ein großes Vorhaben in Blöcken über Sessions verteilt? | Mehrere Sessions oder Repos |
 
 Werkstatt und Orchestrate schließen sich nicht aus: Orchestrate verteilt Blöcke, die Werkstatt
-legt fest, was in einem Repo „grün" heißt. Steht `merge_mode: human` und mergt der Mensch jeden
+legt fest, was in einem Repo „grün" heißt. Mergt der Mensch jeden
 PR selbst, braucht es keine Werkstatt.
 
 ## Zentrales Prinzip

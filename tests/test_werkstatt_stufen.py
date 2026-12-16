@@ -410,17 +410,22 @@ def test_sperrpfad_mit_umlaut_bleibt_erkannt(merge: Any, repo: Repo) -> None:
         merge.g4_locked_paths(files)
 
 
-def _history(
-    push: tuple[str, float] | None, full: tuple[str, float] | None
-) -> Callable[..., object]:
-    """Laeufe als (Ergebnis, Alter in Stunden)."""
+GREEN = "completed success kopf"
+
+
+def _history(push: str | None, full: tuple[str, float] | None) -> Callable[..., object]:
+    """Push-Lauf als "Zustand Ergebnis Kopf", Volllauf als (Ergebnis, Alter in Stunden)."""
 
     def fake(*args: str) -> object:
-        run = {"push": push, "schedule": full}.get(args[args.index("--event") + 1])
-        if run is None:
+        event = args[args.index("--event") + 1]
+        if event == "push":
+            assert "--status" not in args  # sonst bliebe ein laufender Lauf unsichtbar
+            keys = ("status", "conclusion", "headSha")
+            return [dict(zip(keys, push.split(), strict=True))] if push else []
+        if event != "schedule" or full is None:
             return []
-        created = datetime.now(UTC) - timedelta(hours=run[1])
-        return [{"conclusion": run[0], "createdAt": created.strftime("%Y-%m-%dT%H:%M:%SZ")}]
+        created = datetime.now(UTC) - timedelta(hours=full[1])
+        return [{"conclusion": full[0], "createdAt": created.strftime("%Y-%m-%dT%H:%M:%SZ")}]
 
     return fake
 
@@ -428,29 +433,38 @@ def _history(
 @pytest.mark.parametrize(
     ("push", "full", "message"),
     [
-        (("success", 1), ("failure", 5), "Volllauf auf main ist rot"),  # Push deckt ihn nicht zu
-        (("success", 1), ("success", 72), "kein aktueller Volllauf"),
-        (("success", 1), None, "kein aktueller Volllauf"),
-        (("failure", 1), ("success", 5), "main ist rot"),
-        (("failure", 5), ("success", 1), "main ist rot"),  # Volllauf ohne merge-vermerk
+        (GREEN, ("failure", 5), "Volllauf auf main ist rot"),  # Push deckt ihn nicht zu
+        (GREEN, ("success", 72), "kein aktueller Volllauf"),
+        (GREEN, None, "kein aktueller Volllauf"),
+        ("completed failure kopf", ("success", 1), "main ist rot"),  # Volllauf ohne merge-vermerk
+        ("in_progress - kopf", ("success", 5), "laeuft noch"),  # seine Checks fehlen noch
+        ("completed success alt", ("success", 5), "kein Push-Lauf zum Kopf"),
+        (None, ("success", 5), "kein Push-Lauf zum Kopf"),
     ],
 )
 def test_rotes_main_mit_stufen(
     merge: Any,
     monkeypatch: pytest.MonkeyPatch,
-    push: tuple[str, float] | None,
+    push: str | None,
     full: tuple[str, float] | None,
     message: str,
 ) -> None:
     monkeypatch.setattr(merge, "gh_json", _history(push, full))
+    monkeypatch.setattr(merge, "run", lambda *args: "kopf\n")
     with pytest.raises(merge.Red, match=message):
         merge.g6_main_green([])
     merge.g6_main_green(["nacharbeit"])
 
 
 def test_gruenes_main_mit_stufen(merge: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(merge, "gh_json", _history(("success", 1), ("success", 5)))
+    monkeypatch.setattr(merge, "gh_json", _history(GREEN, ("success", 5)))
+    monkeypatch.setattr(merge, "run", lambda *args: "kopf\n")
     merge.g6_main_green([])
+
+
+def test_vergessener_werkstatt_platzhalter_ist_rot(merge: Any) -> None:
+    with pytest.raises(merge.Red, match="G-7: Platzhalter"):
+        merge.g7_workshop([".github/workflows/pr.yml", "src/app.py"])
 
 
 @pytest.mark.parametrize("order", [1, -1])

@@ -49,3 +49,7 @@ Zu entscheiden: wohin, in welcher Form, und wie viel.
   Platzhalter nach der Einrichtung übrig sind (Schritt 4 der Anleitung).
 - Neu prüfen, wenn das Kit pro Einrichtung angepasst werden muss oder ein dritter PA entsteht:
   dann als Skill mit Interview, der die Platzhalter erfragt.
+
+## Nachtrag — 2026-12-16
+
+ADR-0024 löst Umfang und Aufbau des Kits ab (Punkt 3). Ort und Form der Kopiervorlage gelten weiter.

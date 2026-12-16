@@ -42,7 +42,7 @@ bestätigt sie.
 - **Höchstens sieben Funde.** Was darunter liegt, stirbt.
 - **„Keine blockierenden Funde" ist ein vollständiges Ergebnis** — dann sag, **welche**
   Befehle du ausgeführt und welche Stellen du gelesen hast. Sonst ist die Freigabe nichts wert.
-- Die Runden zählt der Worker. Du beurteilst den Stand, der vor dir liegt.
+- Die Runden zählt die Arbeits-Session. Du beurteilst den Stand, der vor dir liegt.
 
 ## Harte Regeln
 

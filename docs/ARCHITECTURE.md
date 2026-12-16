@@ -23,7 +23,7 @@ Jeder Bereich ist bewertet mit `RELEVANT`, `NOT REQUIRED`, `FUTURE` oder `UNKNOW
 | Security | RELEVANT | Secret-Hygiene in fremden Projekten (`.env`), kein Secret Scanning — und der Validator schreibt dort nie. |
 | Configuration | RELEVANT | `.project-foundation.yml` im Zielprojekt. |
 | Secrets | NOT REQUIRED | Das Toolkit selbst braucht keine Secrets. |
-| Architecture Decisions | REQUIRED | Verteilung, Sprache, Manifest-Rolle und Report-Wortlaut sind tragende Entscheidungen — ADR-0001 bis ADR-0022. |
+| Architecture Decisions | REQUIRED | Verteilung, Sprache, Manifest-Rolle und Report-Wortlaut sind tragende Entscheidungen — ADR-0001 bis ADR-0024. |
 | Storage | NOT REQUIRED | Nur Dateisystem-Lesezugriffe im Zielprojekt. |
 | Background Jobs | NOT REQUIRED | Ein Lauf ist synchron und in Millisekunden fertig. |
 | Messaging / Events | NOT REQUIRED | Kein verteiltes System. |
@@ -98,15 +98,12 @@ Zahlenprüfer) haben kein `Write`/`Edit`, `isolation: worktree` und die Prompt-R
 lesend" — die Sperre ist damit begrenzt, nicht erzwungen, weil `Bash` bleibt.
 Änderungen an einer Agent-Definition wirken erst nach `/reload-plugins` oder Neustart.
 
-**Orchestrate.** Der Orchestrator ist eine Session im Heimat-Repo, die Worker sind
-eigenständige Sessions — keine Agents dieses Plugins —, auch in anderen Repos und auf anderen
-Rechnern; alle mit Remote Control verbunden und per `SendMessage` im Gespräch. Die Agents `orchestrate-blockarbeiter`
-(schreibt) und `orchestrate-tor` (lesend, `isolation: worktree`) laufen als Subagents **im
-Worker**: Der Blockarbeiter führt einen Block in frischem Kontext aus, der mit seinem Ende
-verfällt; das Tor prüft danach in einem neuen Aufruf. Ein Vorbereitungsblock (`project-foundation`
-oder `project-rethink`) läuft als einzige Ausnahme im Worker selbst. Übergaben kommen per
-`SendMessage`; die Wahrheit ist die Blockdatei unter `orchestrate/` im Heimat-Repo. Welche Start- und Rückkanäle in welcher Umgebung funktionieren,
-steht mit Quelle, Datum und Version in `skills/project-orchestrate/reference/mechanismen.md` (ADR-0014); die Befunde aus dem Betrieb auf Claude Desktop — Wecken per Session-ID, Transkript als Rückweg, Selbst-Leeren, Worker-Gedächtnis in `.claude/worker.md` — kamen mit ADR-0015 dazu.
+**Orchestrate.** Der Orchestrator ist eine Session im Heimat-Repo, die Arbeits-Sessions sind feste,
+eigenständige Sessions je Repo, keine Agents dieses Plugins. Ihre Subagents `orchestrate-blockarbeiter`
+(schreibt) und `orchestrate-tor` (lesend, `isolation: worktree`) bauen und prüfen einen Block; in einem
+Repo mit Werkstatt tun das deren Umsetzer und Gate. Die Wahrheit ist die Blockdatei unter
+`orchestrate/`, den Stand liest der Orchestrator im Transkript. Welche Kanäle wo funktionieren, steht
+mit Datum in `skills/project-orchestrate/reference/mechanismen.md` (ADR-0014, ADR-0024).
 
 ### Validator (`src/foundation_validate/`)
 

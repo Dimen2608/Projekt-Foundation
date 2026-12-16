@@ -119,3 +119,7 @@ einem Klick. Der Klick bleibt, weil das Starten ohne Klick (`start_session`,
 Nutzer nicht schalten kann; die Freigabe ist als anthropics/claude-code#94697 „not planned"
 geschlossen. Befund mit Quelle in `reference/mechanismen.md`. Neu zu bewerten, sobald
 `start_session` in einer Session erscheint.
+
+## Nachtrag — 2026-12-16
+
+ADR-0024 löst das Worker-Gedächtnis `.claude/worker.md` und das Verfahren `chip` ab.

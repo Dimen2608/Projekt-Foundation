@@ -235,10 +235,24 @@ def last_run(*events: str) -> dict[str, str] | None:
     return max(found, key=lambda r: r["createdAt"], default=None)
 
 
+def g6_push_run() -> None:
+    """Nur mit Stufen: Pflicht-Checks laufen erst im Push-Lauf, also muss er fertig sein."""
+    runs = gh_json(
+        "run", "list", "--workflow", WORKFLOW, "--branch", "main", "--event", "push",
+        "--limit", "1", "--json", "status,conclusion,headSha",
+    )  # fmt: skip
+    assert isinstance(runs, list)
+    if not runs or runs[0]["headSha"] != run("git", "rev-parse", "origin/main").strip():
+        raise Red("G-6: kein Push-Lauf zum Kopf von main -- abwarten; sonst Label nacharbeit")
+    if runs[0]["status"] != "completed":
+        raise Red("G-6: Push-Lauf auf main laeuft noch -- abwarten")
+    if runs[0]["conclusion"] != "success":
+        raise Red("G-6: main ist rot -- nur PRs mit Label nacharbeit")
+
+
 def g6_main_green(labels: list[str]) -> None:
     if "nacharbeit" in labels:
         return
-    latest = last_run("push") if STAGE_SCRIPT else last_run()
     if STAGE_SCRIPT:
         # Der Push-Lauf nach S und M holt nur Jobs nach. Entfallene Tests faehrt erst der Volllauf:
         # Fehlt er oder ist er rot, deckt ein gruener Push-Lauf das nicht zu. Umgekehrt auch nicht:
@@ -249,6 +263,9 @@ def g6_main_green(labels: list[str]) -> None:
             raise Red("G-6: kein aktueller Volllauf auf main -- von Hand starten")
         if full["conclusion"] != "success":
             raise Red("G-6: letzter Volllauf auf main ist rot -- nur PRs mit Label nacharbeit")
+        g6_push_run()
+        return
+    latest = last_run()
     if latest and latest["conclusion"] != "success":
         raise Red("G-6: main ist rot -- nur PRs mit Label nacharbeit")
 
@@ -258,6 +275,8 @@ def is_workshop(path: str) -> bool:
 
 
 def g7_workshop(files: list[str]) -> None:
+    if any("{{" in path for path in WORKSHOP_PATHS):
+        raise Red("G-7: Platzhalter in WORKSHOP_PATHS nicht ersetzt")
     workshop = [f for f in files if is_workshop(f)]
     if workshop and len(workshop) != len(files):
         raise Red("G-7: Werkstatt-PR mit Dateien ausserhalb der Werkstatt-Pfade")

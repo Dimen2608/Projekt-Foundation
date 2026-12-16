@@ -1,6 +1,6 @@
 # Board
 
-Stand: <Datum> · Regeln: `..\CLAUDE.md`, Abschnitt „Wie das Board geführt wird“
+Stand: <Datum> · Regeln: `CLAUDE.md` in diesem Ordner, Abschnitt „Board“ · Backlog: `todo\`
 Zuständigkeit: `[{{K1}}]` {{NAME}} · `[{{K2}}]` {{PARTNER}} · `[{{K1}}+{{K2}}]` gemeinsam
 
 ---
@@ -16,8 +16,6 @@ Zuständigkeit: `[{{K1}}]` {{NAME}} · `[{{K2}}]` {{PARTNER}} · `[{{K1}}+{{K2}}
 <!-- Immer mit wem und seit wann. Aufgaben der anderen Person ohne Termin und ohne Status. -->
 
 <!-- Muster: - <Was> — wartet auf <wen> seit <Datum> -->
-
-## Backlog
 
 ## Erledigt (diese Woche)
 

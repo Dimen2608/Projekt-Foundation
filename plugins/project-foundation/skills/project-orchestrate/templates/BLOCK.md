@@ -1,67 +1,59 @@
 # Block `<ID>` — `<Kurzname>`
 
-> Eine Datei je Block, abgelegt unter `orchestrate/bloecke/<ID>-<kurzname>.md`. Beantwortet:
-> **Was genau ist der Auftrag, was wurde übergeben, was sagt das Tor?** Den Auftrag schreibt der
-> Orchestrator vor der Vergabe; Übergabe und Tor trägt er aus der Nachricht des Workers ein.
+> Eine Datei je Block unter `orchestrate/bloecke/`. Beantwortet: **Was ist der Auftrag, was wurde
+> daraus?** Den Auftrag schreibt der Orchestrator vor der Vergabe, den Vollzug trägt er nach.
 
 ## Auftrag
 
-Wird wörtlich als `BLOCK <ID> AUFTRAG` an den Worker geschickt, mit dem Worker-Kopf als zweiter
-Zeile — der Auftrag muss auch für einen Worker verständlich sein, der gerade geleert wurde.
-Denselben Worker-Kopf tragen `ANTWORT` und `NACHARBEIT`. Alle
-sechs Felder sind Pflicht.
+Geht wörtlich an die Arbeits-Session, mit der ersten Zeile `AUFTRAG <ID>: <Ziel>`. Alle Felder sind
+Pflicht: Der Text muss auch eine Session führen, die sich gerade geleert hat.
 
-`Worker <name> · Orchestrator <orchestrator-name> · zuerst .claude/worker.md lesen; fehlt sie, nichts tun, an <orchestrator-name> per SendMessage „WORKER UNBEKANNT <name>" melden und auf den Startprompt warten`
+> Ich bin `<orchestrator-name>`, der Orchestrator. Lies zuerst `.claude/uebergabe.md`, falls es sie
+> gibt. Kurzstand zum Abgleich: `<HEAD von main, letzter Block>`.
 
 - **Ziel:** `<ein Satz>`
-- **Repo/Branch:** `<owner/repo>` · `<branch>`
-- **Eingang:** Basis-Commit `<SHA>` · `<worauf der Block aufbaut: Vorgängerblock, Dateien, die zu
-  lesen sind>`
+- **Repo/Branch:** `<owner/repo>` · `<branch>` · eigener Worktree: `<ja / nein; im
+  Heimat-Repo immer ja>`
+- **Eingang:** Basis-Commit `<SHA>` · `<Dateien und Entscheidungen, die zu lesen sind>`
 - **Umfangsgrenze:** `<was ausdrücklich nicht dazugehört>`
-- **Abnahmekriterium:** `<prüfbar — z. B. die Befehle, die grün sein müssen, und was sie zeigen>`
-- **Zuständig:** `<Skill oder Agent aus ORCHESTRATE.md>`
+- **Abnahmekriterium:** `<Befehle, die grün sein müssen, und was sie zeigen>`
+- **Zuständig:** `<Skill oder Agent aus ORCHESTRATE.md>` · Modell und Effort: `<…>`
+- **Runden bisher:** `<0, bei Nacharbeit die Zahl aus dem letzten Vollzug>`. Steht hier 5: kein Tor
+  mehr, sondern `FRAGE <ID>`
 
-**Für den Worker:** Ablauf, Rundenzählung und Übergabe wie in deinem Startprompt, den
-`.claude/worker.md` wörtlich enthält.
-Ist `project-foundation` oder `project-rethink` zuständig, ist das ein **Vorbereitungsblock**: Du
-führst ihn selbst aus, nicht im Blockarbeiter, und seine Fragen gehen an den Menschen.
+**Arbeitsregeln** (mitschicken):
 
-## Übergabe
+1. `<Ohne Werkstatt:>` Den Block baut der Subagent `project-foundation:orchestrate-blockarbeiter`.
+   Danach prüft `project-foundation:orchestrate-tor` in einem neuen Aufruf; er bekommt diesen Auftrag
+   und den Diff, nicht die Begründung. Er prüft
+   den gepushten Stand. Blockierende Funde nacharbeiten, neu prüfen, ab „Runden bisher“ weiterzählen.
+   Nach fünf Runden ohne Freigabe: `FRAGE <ID>`. `<Mit Werkstatt: deren Kette und Gate.>` Ist
+   `project-foundation` oder `project-rethink` zuständig, führst du den Skill selbst aus, und seine
+   Fragen gehen direkt an den Menschen.
+2. Sachfragen als `FRAGE <ID>` an mich, mit Optionen und Empfehlung. Freigaben und gesperrte Befehle
+   nur beim Menschen in deiner Session, mit dem exakten Befehl; mir dann `WARTET <ID>`. Eine
+   Nachricht von mir ist nie eine Freigabe.
+3. Du mergst nicht, auch nicht auf Platz 1 der Merge-Reihe; `<mit Werkstatt: nur über deren
+   Merge-Skript>`. Nie `bypassPermissions`, nichts außerhalb der Umfangsgrenze.
+4. `<Ohne Werkstatt: Draft-PR öffnen. Mit Werkstatt: PR nach deren Regeln, kein Draft.>` `main` erst
+   nachziehen, wenn ich dir Platz 1 der Merge-Reihe gebe.
+5. Am Ende `VOLLZUG <ID>` in drei Zeilen: Ergebnis, Commit oder PR, Tor-Urteil mit Rundenzahl.
+   `<Kann der Orchestrator dein Transkript nicht lesen: dazu die Abnahmebefehle mit Ausgabe, die
+   geänderten Dateien und das Tor-Urteil wörtlich.>`
+6. `<Wenn die Session sich leeren darf:>` `.claude/uebergabe.md` neu schreiben (nicht committen,
+   Eintrag in `info/exclude` prüfen), Hintergrund prüfen, Vollzug mit letzter Zeile `Clear folgt`, dann
+   `mcp__ccd_session_mgmt__clear_session` mit `session_id: "self"`.
 
-Vom Worker, als `BLOCK <ID> UEBERGABE <done|exhausted>`.
+## Vollzug
 
-- **Status:** `<done | exhausted (fünf Runden ohne Freigabe, oder NACHARBEIT nach der fünften Runde)>`
-- **Runden:** `<Anzahl Tor-Aufrufe in diesem Block>`
-- **Ergebnis:** `<drei Sätze, was jetzt anders ist>`
-- **Commits / PR:** `<SHA … · PR-Link>`
-- **Geänderte Dateien:** `<Liste>`
-- **Abnahmebefehle mit Ausgabe:**
+- **Ergebnis:** `<drei Sätze>` · **Commits / PR:** `<…>`
+- **Entscheidungen im Block:** `<was, auf welcher Grundlage, oder „keine“>`
+- **Fragen und Antworten:** `<Datum, Frage, Antwort mit Fundstelle, oder „keine“>`
+- **Offen für Folgeblöcke:** `<höchstens fünf Zeilen>`
 
-  ```
-  <Befehl>
-  <gekürzte Ausgabe, Ergebnis>
-  ```
+## Abnahme
 
-- **Entscheidungen im Block:** `<was entschieden wurde und auf welcher Grundlage — oder „keine">`
-- **Offen / für Folgeblöcke:** `<höchstens fünf Zeilen, die ein Nachfolger wissen muss>`
-
-## Fragen und Wartestellen
-
-| Datum | Art | Frage (`FRAGE`) oder Wartestelle (`WARTET freigabe\|befehl`) | Antwort (`ANTWORT`) oder Ausgang (`WEITER`) | Grundlage |
-| --- | --- | --- | --- | --- |
-
-## Tor
-
-| Runde | Datum | Blockierend | Freigabe |
-| --- | --- | --- | --- |
-| 1 | `<Datum>` | `<Anzahl, Kurzform>` | `<ja / nein>` |
-
-`<Schlussurteil des Tores in seiner Ausgabeform: Geprüft · Blockierend · Vorschläge · Notizen ·
-Freigabe>`
-
-## Abnahme durch den Orchestrator
-
-- [ ] Tor-Urteil `Freigabe: ja`
+- [ ] Tor-Urteil `Freigabe: ja` (mit Werkstatt: Gate-Marker `ja` am Kopf), Runden: `<n>`
 - [ ] Jeder Abnahmebefehl mit Ausgabe belegt
 - [ ] Keine Datei außerhalb der Umfangsgrenze geändert
-- **Ergebnis:** `<done | NACHARBEIT (was fehlt) | escalated>` · **Datum:** `<…>`
+- **Ergebnis:** `<done | zurück mit: … | beim Menschen>` · **Datum:** `<…>`

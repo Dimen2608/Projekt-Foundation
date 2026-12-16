@@ -16,38 +16,20 @@ as `Purpose`, `Scope`, `MVP`) — a deliberate split, recorded in
 [ADR-0005](docs/decisions/ADR-0005-dokumentationssprache.md): everything the validator reads
 is English, everything a human reads is German.
 
-**What it does.** Projekt-Foundation prepares a codebase for implementation — by humans or
-AI agents — using the smallest set of documents that makes guessing unnecessary. It is an
-AI-assisted development foundation, currently optimized for **Claude Code** and **Cursor**;
-`AGENTS.md` covers other tools as a shared context file. It ships as:
+**What it does.** Projekt-Foundation prepares a codebase for implementation by humans or AI agents,
+using the smallest set of documents that makes guessing unnecessary. It is currently optimized for
+**Claude Code** and **Cursor**; `AGENTS.md` covers other tools. It ships as:
 
-- a **Claude Code skill** `project-foundation` that walks an agent through
-  `DISCOVER → ASSESS → ASK → DECIDE → GENERATE → VALIDATE → AUDIT`, with templates for every
-  foundation file;
-- a second skill **`project-rethink`** for projects whose documents and code have drifted
-  apart — nobody can say what the system does today. It measures the codebase, writes down its
-  current behaviour as a specification, registers every gap, turns recurring questions into
-  decisions with a filter sentence, and pins the behaviour with characterization tests
-  (`MEASURE → MAP → GAPS → DECIDE → GUARD → HANDOFF`). It ends where `project-foundation`
-  begins. Three agents (implementer, reviewer as gate, number checker) carry the role split;
-- a third skill **`project-orchestrate`** for the work after `FOUNDATION READY`: one main
-  session steers worker sessions across one or more repos, hands out work as blocks with a
-  testable acceptance criterion, has every block checked by a gate, and keeps handoffs and state
-  in its home repo (`SETUP → PLAN → DISPATCH → GATE → INTEGRATE`). Workers are real sessions —
-  in other repos, on other machines — that you open with Remote Control; orchestrator and
-  workers talk via `SendMessage`. Two agents (block worker, gate) carry the split;
-- a fourth skill **`project-werkstatt`** for repos where an AI build session merges green PRs
-  on its own: four role templates (implementer, test author, gate, retrospective), a definition
-  of "green" checked by a merge script instead of branch protection, a blocking AI gate bound to
-  the head SHA, locked rule paths with signed human commits, guardrails as deny rules outside the
-  repo, an ASVS-based security catalog, isolated dev environments per worktree, a definition of
-  done with git workflow, every instruction loading path locked, ready-to-copy templates for
-  agents, hooks, skills with evals, `CLAUDE.md` and rules file, optional review tiers (S/M/L)
-  computed from the diff, with every skipped check caught up on `main` or in the nightly run, staging automatic and prod only by
-  a human, followed by a walking skeleton as a separate phase;
-- a **CLI** (`foundation-validate <path>`) that checks a project for structure, missing
-  answers and contradictions. Exit code `0` means `FOUNDATION VALID`, `1` means at least
-  one structural blocker.
+- **`project-foundation`**: walks an agent through
+  `DISCOVER → ASSESS → ASK → DECIDE → GENERATE → VALIDATE → AUDIT`, with a template for every file;
+- **`project-rethink`**: the step before, for projects whose documents and code have drifted apart. It
+  measures what the system does today, writes it down and pins it with tests;
+- **`project-werkstatt`**: sets up a repo in which an AI build session merges green PRs on its own, with
+  role templates, a merge script, a blocking AI gate, locked rule paths, and production left to a human;
+- **`project-orchestrate`**: one main session steers fixed work sessions across repos, hands out blocks
+  with a testable acceptance criterion and merges them one at a time;
+- a **CLI** (`foundation-validate <path>`) that checks structure, missing answers and contradictions.
+  Exit code `0` means `FOUNDATION VALID`, `1` means at least one structural blocker.
 
 The validator only checks what is machine-decidable: file existence, structure, permitted
 status values, and contradictions between the source-of-truth documents. It therefore says
@@ -73,35 +55,19 @@ Everything is read-only: the validator never writes into a project it inspects.
 
 Es besteht aus fünf Teilen:
 
-- **Skill `project-foundation`** — führt einen Agenten durch
-  `DISCOVER → ASSESS → ASK → DECIDE → GENERATE → VALIDATE → AUDIT`, inklusive Vorlagen
-  für alle Foundation-Dateien.
-- **Skill `project-rethink`** — der Weg davor, für ein Projekt, dessen Dokumente und Code
-  auseinandergelaufen sind: `MEASURE → MAP → GAPS → DECIDE → GUARD → HANDOFF`. Misst den
-  Bestand, schreibt fest, was das System heute tut, registriert Lücken, entscheidet
-  Grundsatzfragen als Filter und nagelt das Verhalten mit absichernden Tests fest. Endet dort,
-  wo `project-foundation` anfängt. Drei Agents (Umsetzer, Gutachter als Tor, Zahlenprüfer)
-  tragen die Rollentrennung.
-- **Skill `project-orchestrate`** — der Weg danach, für Vorhaben, die größer sind als eine
-  Session: `SETUP → PLAN → DISPATCH → GATE → INTEGRATE`. Eine Hauptsession (Orchestrator)
-  steuert Worker-Sessions über ein oder mehrere Repos, vergibt Aufgaben als Blöcke mit
-  prüfbarem Abnahmekriterium, lässt jeden Block durch ein Tor prüfen und führt Übergaben und
-  Stand im Heimat-Repo. Worker sind echte Sessions, auch in anderen Repos und auf anderen
-  Rechnern, per Remote Control erreichbar; gesprochen wird per `SendMessage`. Zwei Agents
-  (Blockarbeiter, Tor) tragen die Trennung (ADR-0014).
-- **Skill `project-werkstatt`** — für ein Repo, in dem eine KI-Bau-Session grüne PRs selbst
-  mergt: vier Rollen als Vorlagen (Umsetzer, Test-Autor, Gate, Rückschau), eine Grün-Definition,
-  die ein Merge-Skript statt eines Branch-Schutzes prüft, ein blockierendes KI-Gate mit
-  SHA-Bindung, gesperrte Regelpfade mit signierten Commits des Menschen, Leitplanken als
-  Deny-Regeln außerhalb des Repos, ein Sicherheitskatalog nach ASVS mit Level-Wahl, isolierte
-  Dev-Umgebungen je Worktree, Staging automatisch und Prod nur durch den Menschen, danach ein
-  Walking Skeleton als eigene Phase (ADR-0018, ADR-0020). Seit ADR-0021 mit Definition of Done,
-  Git-Ablauf, gesperrten Ladewegen und ausformulierten Vorlagen für Agents, Hooks, Skills mit Evals,
-  `CLAUDE.md` und Regeldatei. Seit ADR-0023 optional mit abgestufter Prüfung: Ein Skript rechnet aus
-  dem Diff die Stufe S, M oder L und damit, was im PR entfällt und später nachläuft. Offene Teile sind als
-  offen markiert.
-- **CLI `foundation-validate`** — prüft ein Projekt maschinell auf Struktur, fehlende
-  Entscheidungen und Widersprüche und erzeugt den Audit-Report.
+- **Skill `project-foundation`** macht ein Projekt arbeitsfähig:
+  `DISCOVER → ASSESS → ASK → DECIDE → GENERATE → VALIDATE → AUDIT`, mit Vorlagen für alle
+  Foundation-Dateien.
+- **Skill `project-rethink`** ist der Weg davor, wenn niemand mehr sagen kann, was das System tut:
+  `MEASURE → MAP → GAPS → DECIDE → GUARD → HANDOFF`, mit drei Agents.
+- **Skill `project-werkstatt`** richtet ein Repo ein, in dem eine KI-Bau-Session grüne PRs selbst mergt:
+  vier Rollen als Vorlagen, Grün-Definition mit Merge-Skript, blockierendes Gate, gesperrte Regelpfade,
+  Leitplanken, Sicherheitskatalog nach ASVS, isolierte Dev-Umgebungen, optional abgestufte Prüfung S/M/L.
+  Prod löst nur der Mensch aus.
+- **Skill `project-orchestrate`** steuert Vorhaben, die größer sind als eine Session:
+  `SETUP → PLAN → DISPATCH → GATE → INTEGRATE`, mit zwei Agents.
+- **CLI `foundation-validate`** prüft ein Projekt maschinell auf Struktur, fehlende Entscheidungen und
+  Widersprüche.
 
 ## Voraussetzungen
 
@@ -229,21 +195,17 @@ Prüfrunde findet dieselben Themen und macht daraus neue Aufgaben —, dann zuer
 
 ## Wenn ein Vorhaben größer ist als eine Session
 
-Nach `FOUNDATION READY` kann `project-orchestrate` die Ausführung übernehmen. `SETUP` ist ein
-geführtes Interview: Heimat-Repo, weitere Repos, Merge-Modus (Standard: du mergst), ob der
-Orchestrator per Remote Control erreichbar ist, und welcher Skill oder Agent für welche Aufgabenart zuständig ist — fehlende werden
-gesucht und einzeln zur Installation vorgeschlagen. Danach schneidet der Orchestrator Blöcke,
-vergibt sie an Worker-Sessions, die du mit Remote Control in den Ziel-Repos öffnest und die sich
-per `SendMessage` melden, nimmt Übergaben erst nach dem Tor ab und führt alles unter `orchestrate/` im
-Heimat-Repo. Er baut selbst nicht, und er ist kein Projektmanagement: keine Termine, keine
-Roadmap (ADR-0014).
+Nach `FOUNDATION READY` kann `project-orchestrate` die Ausführung übernehmen. Du legst je Repo feste
+Arbeits-Sessions an, der Orchestrator schneidet Blöcke nach Dateien, vergibt sie als in sich
+geschlossene Aufträge und liest den Stand im Transkript. Gebaut wird parallel, gemergt einzeln. Er baut
+nicht selbst und ist kein Projektmanagement: keine Termine, keine Roadmap (ADR-0014, ADR-0024).
 
 ## Ein persönlicher Assistent über allen Projekten
 
 `kits/pa/` ist ein Gerüst für eine Meta-Session über allen Projekten: Sie plant und
 entscheidet mit dir, führt Board und Entscheidungen und steuert die Arbeits-Sessions der
 Projekte. Kopiervorlage, nicht Teil des Plugins; Einrichtung und ehrliche Grenzen in
-[kits/pa/README.md](kits/pa/README.md) (ADR-0022).
+[kits/pa/README.md](kits/pa/README.md) (ADR-0022, ADR-0024).
 
 ## AI-Unterstützung
 
