@@ -243,7 +243,7 @@ def g6_push_run() -> None:
     )  # fmt: skip
     assert isinstance(runs, list)
     if not runs or runs[0]["headSha"] != run("git", "rev-parse", "origin/main").strip():
-        raise Red("G-6: kein Push-Lauf zum Kopf von main -- abwarten oder nachsehen")
+        raise Red("G-6: kein Push-Lauf zum Kopf von main -- abwarten; sonst Label nacharbeit")
     if runs[0]["status"] != "completed":
         raise Red("G-6: Push-Lauf auf main laeuft noch -- abwarten")
     if runs[0]["conclusion"] != "success":

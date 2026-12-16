@@ -18,7 +18,8 @@ Pflicht: Der Text muss auch eine Session führen, die sich gerade geleert hat.
 - **Umfangsgrenze:** `<was ausdrücklich nicht dazugehört>`
 - **Abnahmekriterium:** `<Befehle, die grün sein müssen, und was sie zeigen>`
 - **Zuständig:** `<Skill oder Agent aus ORCHESTRATE.md>` · Modell und Effort: `<…>`
-- **Runden bisher:** `<0, bei Nacharbeit die Zahl aus dem letzten Vollzug>`
+- **Runden bisher:** `<0, bei Nacharbeit die Zahl aus dem letzten Vollzug>`. Steht hier 5: kein Tor
+  mehr, sondern `FRAGE <ID>`
 
 **Arbeitsregeln** (mitschicken):
 
