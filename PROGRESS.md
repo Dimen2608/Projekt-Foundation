@@ -9,8 +9,9 @@
 ## 2026-12-16 — 0.12.0: auf den Betrieb gekürzt
 
 `project-orchestrate` und das PA-Kit beschreiben nur noch, was im Betrieb trägt (ADR-0024): feste
-Arbeits-Sessions, vier statt elf Nachrichten, Übergabe-Datei, höchstens zwei Bauspuren je Repo,
-Merge-Reihe. `WORKER-START.md` entfällt. Diese Datei und die README sind gekürzt. Namen fremder Projekte
+Arbeits-Sessions, vier statt neun Nachrichten, Übergabe-Datei, höchstens zwei Bauspuren je Repo,
+Merge-Reihe. `WORKER-START.md` entfällt. Behoben in `merge-gruen.py`: Mit Stufen galt `main` als grün,
+während der Push-Lauf mit den nachgeholten Checks noch lief. Diese Datei und die README sind gekürzt. Namen fremder Projekte
 und deren interne Entscheidungsnummern sind aus allen Dateien entfernt, auch aus ADR-0012, 0017, 0018,
 0020 und 0021; Inhalt, Entscheidung, Datum und Status dieser ADRs sind unverändert. **Offen:** Steuerung
 über Rechnergrenzen, `start_session` als Weg zur Arbeits-Session.

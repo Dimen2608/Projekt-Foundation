@@ -53,7 +53,7 @@ Geändertes mit „(neu)“, PRs als Link:
 - **Bauspuren:** höchstens zwei Sessions je Repo, jede im eigenen Worktree. Parallel nur Blöcke, die
   keine Datei teilen.
 - **Merge-Reihe:** Gebaut wird parallel, nachgezogen und gemergt einzeln. Nur Platz 1 holt `main`, fährt
-  die CI und mergt; der nächste erst, wenn `main` grün ist.
+  die CI und mergt; der nächste erst, wenn `main` grün ist. Ist `main` rot, bekommt die Reparatur Platz 1.
 - **Kontingent:** Sagt {{NAME}} ein nahes Limit an oder steht ein Fenster bei 95 % (`get_usage`): keine
   neuen Aufträge ohne {{NAME}}s Wort.
 

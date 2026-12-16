@@ -15,7 +15,8 @@
 
 ## Merge-Reihe
 
-Nur Platz 1 holt `main`, fährt die CI und wird gemergt. Der nächste folgt, wenn `main` grün ist.
+Nur Platz 1 holt `main`, fährt die CI und wird gemergt. Der nächste folgt, wenn `main` grün ist; ist es rot,
+bekommt die Reparatur Platz 1.
 
 1. `<Block, PR, Kopf-SHA, Tor-Urteil>`
 

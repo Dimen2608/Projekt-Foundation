@@ -8,7 +8,7 @@ Kits. Rollen, Blockprinzip, Tor und der Ort des Kits gelten weiter.
 
 ## Context
 
-`project-orchestrate` beschreibt seit September elf Nachrichtentypen, drei Startverfahren, einen
+`project-orchestrate` beschreibt seit September neun Nachrichtentypen, drei Startverfahren, einen
 Startprompt von hundert Zeilen und eine Gedächtnisdatei je Worker. Der Betrieb, aus dem die Lehren in
 ADR-0015 stammen, steuert seit Monaten mehrere Sessions, braucht davon aber fast nichts: Die
 Arbeits-Sessions sind fest, jeder Auftrag steht für sich allein, der Orchestrator liest das Transkript,
@@ -24,8 +24,8 @@ stehen in einer eigenen Datei.
 
 1. **Feste Arbeits-Sessions** statt an- und abgebundener Worker. Der Mensch legt sie an. `chip` und
    `local_bg` entfallen; `start_session` bleibt als ungeprüfter Befund in `mechanismen.md`.
-2. **Vier Nachrichten** statt elf: `AUFTRAG`, `VOLLZUG`, `FRAGE`, `WARTET`. Nacharbeit und Antworten
-   sind neue Aufträge. `WORKER-START.md` entfällt, die Arbeitsregeln stehen im Auftrag (`BLOCK.md`).
+2. **Vier Nachrichten** statt neun: `AUFTRAG`, `VOLLZUG`, `FRAGE`, `WARTET`. Nacharbeit und Antworten
+   sind neue Aufträge; die Rundenzahl steht darin, damit die Obergrenze aus ADR-0014 weiter gilt. `WORKER-START.md` entfällt, die Arbeitsregeln stehen im Auftrag (`BLOCK.md`).
 3. **Gedächtnis ist `.claude/uebergabe.md`**, nach jedem Block neu geschrieben, dann Clear.
 4. **Höchstens zwei Bauspuren je Repo**, Schnitt nach Dateien, **Merge-Reihe**: parallel bauen, einzeln
    nachziehen und mergen. Die Zahl zwei ist Erfahrung eines Betriebs, kein Messwert.

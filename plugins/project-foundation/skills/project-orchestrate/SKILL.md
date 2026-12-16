@@ -67,7 +67,8 @@ SETUP → PLAN → DISPATCH ⇄ GATE → INTEGRATE
 Interview, **eine Frage nach der anderen, je mit Empfehlung**. Ergebnis ist
 [ORCHESTRATE.md](templates/ORCHESTRATE.md), ausgefüllt und committet.
 
-1. Heimat-Repo, `state_branch`, weitere Repos, je auf welchem Rechner.
+1. Heimat-Repo, `state_branch`, weitere Repos, je auf welchem Rechner. Baut eine Session im
+   Heimat-Repo, bekommt sie einen eigenen Worktree: Sonst wechselt ihr einander den Branch.
 2. Arbeits-Sessions: Der Mensch öffnet je Repo eine Session und gibt ihr einen festen Namen. Du löst
    ihre Session-ID am Arbeitsverzeichnis auf und prüfst den Draht: ein kurzer Testauftrag, Antwort
    und Transkript kommen an. Was deine Umgebung davon kann, stellst du fest, statt es anzunehmen
@@ -106,8 +107,10 @@ Interview, **eine Frage nach der anderen, je mit Empfehlung**. Ergebnis ist
 ### GATE
 
 - Die Arbeits-Session ruft das Tor und zählt die Runden. Nach **fünf Runden** ohne Freigabe endet der
-  Block als `FRAGE`: Der Mensch entscheidet mit Pro, Contra und deiner Empfehlung.
-- Du nimmst ab, wenn das Tor `Freigabe: ja` sagt, jeder Abnahmebefehl mit Ausgabe belegt ist und
+  Block als `FRAGE`: Der Mensch entscheidet mit Pro, Contra und deiner Empfehlung. Die Zählung läuft
+  über Nacharbeit weiter; die geleerte Session kennt sie nicht, also nennt sie der Auftrag. Mit
+  Werkstatt gilt deren Abbruchregel.
+- Du nimmst ab, wenn das Tor `Freigabe: ja` sagt (mit Werkstatt: Gate-Marker `ja` am Kopf), jeder Abnahmebefehl mit Ausgabe belegt ist und
   keine Datei außerhalb der Umfangsgrenze geändert wurde. Sonst geht der fehlende Punkt als neuer
   Auftrag zurück.
 - Danach Blockdatei und Blockplan nachführen, committen.
@@ -117,10 +120,12 @@ Interview, **eine Frage nach der anderen, je mit Empfehlung**. Ergebnis ist
 **Merge-Reihe:** Gebaut wird parallel, nachgezogen und gemergt einzeln.
 
 1. Die Reihe steht im Blockplan. Nur Platz 1 holt `main` in seinen Branch, fährt die CI am neuen Kopf
-   und wird gemergt.
+   und wird gemergt, ein Draft vorher auf „ready“ gestellt. Gab es beim Nachziehen Konflikte, prüft das
+   Tor erneut.
 2. Wer fertig ist und nicht Platz 1 hat, meldet Kopf und Urteil und wartet am eigenen Stand, ohne
    `main` zu holen. Sonst kostet jeder Merge jeden anderen einen CI-Lauf.
-3. Erst wenn der Lauf auf `main` grün ist, bekommt der nächste Platz seinen Auftrag.
+3. Erst wenn der Lauf auf `main` grün ist, bekommt der nächste Platz seinen Auftrag. Ist er rot,
+   bekommt die Reparatur Platz 1.
 
 Danach abhängige Blöcke freigeben. Sind alle `done`, endet der Lauf mit dem Abschnitt „Abschluss“ im
 Blockplan.
@@ -146,7 +151,8 @@ Eine Session liest bei jeder Anfrage ihren ganzen Verlauf mit. Deshalb leert sic
 Arbeits-Session nach jedem abgeschlossenen Block:
 
 1. `.claude/uebergabe.md` in ihrem Repo **neu schreiben**, nicht anhängen: Stand, Hashes, nächste
-   Schritte, offene Punkte, Arbeitsregeln. Höchstens etwa 150 Zeilen, nie committen.
+   Schritte, offene Punkte, Arbeitsregeln. Höchstens etwa 150 Zeilen, nie committen: Vor dem ersten Mal kommt
+   die Datei in die Datei, die `git rev-parse --git-path info/exclude` nennt.
 2. Prüfen, dass nichts im Hintergrund läuft.
 3. `VOLLZUG` melden, letzte Zeile `Clear folgt`.
 4. Sich selbst leeren. Kann die Umgebung das nicht, oder kannst du sie danach nicht wecken, tippt der

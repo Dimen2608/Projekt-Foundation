@@ -13,6 +13,9 @@ venv/
 .env.*
 !.env.example
 
+# Übergabe zwischen Sessions, nie committen
+.claude/uebergabe.md
+
 # Editor / OS
 .DS_Store
 .idea/

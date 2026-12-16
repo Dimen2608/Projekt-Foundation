@@ -219,3 +219,8 @@ In mehreren Punkten ergänzt durch ADR-0015 nach dem Betrieb auf Claude Desktop:
 Selbst-Leeren ist dort geprüft, aber nur für Worker auf dem Rechner des Orchestrators
 vorgesehen; der Worker trägt sein Gedächtnis in `.claude/worker.md`; Freigaben laufen nie über
 den Orchestrator (Entscheidung 10 um `WARTET` und `WEITER` erweitert).
+
+## Nachtrag — 2026-12-16
+
+ADR-0024 löst das Worker-Protokoll und die Startverfahren ab. Rollen, Blockprinzip, Tor und die
+Obergrenze von fünf Runden gelten weiter.

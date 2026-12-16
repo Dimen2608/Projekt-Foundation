@@ -76,7 +76,8 @@ zuerst `PA\uebergabe.md`.
 
 Nach jedem abgeschlossenen Block:
 
-1. `.claude/uebergabe.md` neu schreiben (nicht anhängen, nicht committen, höchstens etwa 150 Zeilen):
+1. `.claude/uebergabe.md` neu schreiben (nicht anhängen, höchstens etwa 150 Zeilen; nie committen, dafür
+   einmalig in die Datei eintragen, die `git rev-parse --git-path info/exclude` nennt):
    Stand, Hashes, Reihe ab jetzt, offene Punkte, Arbeitsregeln.
 2. Prüfen, dass nichts im Hintergrund läuft.
 3. Vollzug an `pa` in drei Zeilen, letzte Zeile „Clear folgt“.
