@@ -57,7 +57,8 @@ den Block.
 Jeder Merge macht die übrigen PRs alt (G-3). Holen alle zugleich `main`, belegen sie die Runner, und
 nur einer davon wird mergefähig. Deshalb zieht nur der vorderste PR nach, fährt CI und Gate und mergt;
 der nächste folgt nach grünem Push-Lauf auf `main`. Wer wartet, bleibt am eigenen Stand. **Grenze:** Die
-Reihe führt, wer die Blöcke vergibt; kein G-Punkt prüft sie, ein Verstoß kostet nur Laufzeit.
+Reihe führt, wer die Blöcke vergibt; kein G-Punkt prüft sie, ein Verstoß kostet Laufzeit.
+Mit Stufen wartet G-6 zusätzlich auf den Push-Lauf zum Kopf von `main`, weil dort Pflicht-Checks nachlaufen.
 
 **Repo-Einstellungen, setzt der Mensch beim Aufsetzen:** automatisch löschen an, Squash- und
 Rebase-Merge aus. Der Merge-Vermerk verlangt Merge-Commits; so verweigert der Server den falschen

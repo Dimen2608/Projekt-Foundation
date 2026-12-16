@@ -43,7 +43,8 @@ nachholen lässt.
    Merges, fährt er alles. So fehlt kein
    Pflicht-Check in allen Läufen.
 5. **Ohne Volllauf kein Merge.** Ist der letzte Volllauf rot oder älter als zwei Tage, mergt das
-   Skript nur `nacharbeit` (G-6). Push-Lauf und Volllauf müssen je für sich grün sein:
+   Skript nur `nacharbeit` (G-6). Dasselbe gilt, solange der Push-Lauf zum Kopf von `main` noch läuft:
+   Was er nachholt, ist bis dahin ungeprüft. Push-Lauf und Volllauf müssen je für sich grün sein:
    Keiner deckt den anderen zu, denn `merge-vermerk` läuft nur beim Push. Nach der
    Behebung den Volllauf von Hand starten (`workflow_dispatch`), nicht auf die Nacht warten.
 6. **Feste Querkanten.** Vertragstests laufen bei jeder Server-Änderung, Oberflächentests bei jeder
