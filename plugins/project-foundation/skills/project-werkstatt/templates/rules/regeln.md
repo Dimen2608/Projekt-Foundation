@@ -50,6 +50,9 @@ Commit: `.claude/agents/**`, `.claude/hooks/**`, `.claude/skills/**`, `.claude/s
 `**/CLAUDE.md`, `**/CLAUDE.local.md`, `**/AGENTS.md`, `**/.claude/rules/**`,
 `.claude/output-styles/**`, `.claude/agent-memory*/**`{{WEITERE_SPERRPFADE}}.
 
+Bedarf an einer Änderung: Issue mit Label `sperrpfad`, mit Diff und Anlass. Eingespielt wird gebündelt
+im Fenster {{EINSPIELFENSTER}}, außer ein Gate oder Wächter lässt fälschlich durch.
+
 ## Die Kette je Block
 
 1. **Test-Autor** schreibt die Tests aus dem Abnahmekriterium, im eigenen Worktree; sie sind rot.
