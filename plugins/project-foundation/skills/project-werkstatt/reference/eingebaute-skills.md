@@ -2,7 +2,10 @@
 
 > Gemessene Fakten, auf denen die Umsetzer-Kette steht, und wie Auslösen gemessen wird.
 > **Stand: 01.10.2026**, Claude Code 2.1.285. Eine neue Fassung eines der Skills kann ihr
-> Verhalten ändern — beim Aufsetzen den Skilltext erneut prüfen.
+> Verhalten ändern — beim Aufsetzen den Skilltext erneut prüfen. Abgleich mit der Doku
+> (`commands`, `skills`, `plugins/loading`) am 16.12.2026, installiert war 2.1.323: Die Befunde gelten
+> weiter. Neu dokumentiert: `/simplify` nimmt einen Pfad oder PR als Ziel und sucht ausdrücklich
+> **keine** Fehler, dafür ist `/code-review` da.
 
 ## `/security-review` und `/simplify`
 

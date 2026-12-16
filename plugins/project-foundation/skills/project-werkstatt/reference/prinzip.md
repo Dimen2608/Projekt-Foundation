@@ -69,9 +69,9 @@ dürfen als Plugin verpackt werden (dann prüfbar mit `claude plugin validate --
 bleiben Dateien unter `.claude/agents/`.
 
 **Workspace-Trust:** Frontmatter-Hooks eines Projekt-Agents laufen nur nach Workspace-Trust für
-genau diesen Ordner. Ob eine `claude -p`-Sitzung als vertraut gilt und Projekt-Hooks ausführt, ist
-in der Doku-Lage widersprüchlich belegt ([leitplanken.md](leitplanken.md), Offen 5). Umsetzer und
-Gate laufen deshalb als Subagent einer interaktiven Bau-Session, nicht aus einem Skript. Proben mit
+genau diesen Ordner. Eine `claude -p`-Sitzung zählt dafür nicht: Dort laufen Hooks aus
+Einstellungsdateien, die Frontmatter-Hooks der Rollen nicht ([leitplanken.md](leitplanken.md),
+Offen 5). Umsetzer und Gate laufen deshalb als Subagent einer interaktiven Bau-Session, nicht aus einem Skript. Proben mit
 `claude -p` laufen in einem Klon von `origin/main`, weil sie dessen Projekt-Hooks mit den Rechten
 des Menschen ausführen könnten.
 
@@ -108,7 +108,9 @@ Die Reihenfolge 3 bis 5 trägt kein Satz im Prompt, sondern ein Hook (`PostToolU
 `PostToolUseFailure` — ein roter Testlauf ist ein fehlgeschlagener Aufruf — protokollieren jeden
 Skill-Aufruf, Testlauf und jede Mutationsprobe mit Baum-Hash, `Stop` verweigert das Beenden bei
 falscher Reihenfolge). Der Hook belegt den **Aufruf**, nicht die Wirkung, und nicht die Echtheit
-der Zeilen: `.claude/run/` ist für den Umsetzer per Bash beschreibbar. Netze: Das Gate prüft das
+der Zeilen: `.claude/run/` ist für den Umsetzer per Bash beschreibbar. **Und er hält nicht
+unbegrenzt:** Nach acht Verweigerungen in Folge ohne Werkzeugaufruf beendet Claude Code den Lauf
+trotzdem (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, Doku `hooks`, 16.12.2026). Netze: Das Gate prüft das
 Protokoll selbst nach (Punkt 0), die CI fährt die volle Suite, die Rückschau sieht einen
 Schreibbefehl auf das Protokoll im Transkript. Vorlagen: `templates/hooks/`.
 
@@ -140,6 +142,13 @@ deterministisch und kosten Kontingent des Menschen.
 | Mutationsprobe neuer Wachposten | entschieden (Zweiter Nachtrag zu ENT-214 P2): der Umsetzer nach dem Bau, protokolliert, Stop-Hook prüft, Gate liest; Liste schreibt der Test-Autor | oben, Weg einer Änderung |
 | Umfang der Vorlagen | entschieden (Zweiter Nachtrag zu ENT-214 P1 mit Berichtigung): je Vorlage ein eigener Rahmen, ein Skill höchstens 500 Zeilen; Plan und Vorlagen zusammen kürzer als die Spezifikation | — |
 
+## Entschieden seit 0.11.0
+
+| Teil | Stand | Wo |
+| --- | --- | --- |
+| Abgestufte Prüfung S, M, L aus dem Diff, optional | entschieden (ADR-0023); Meldung über die GitHub-API noch nicht an einem echten PR geprobt | [stufen.md](stufen.md), Vorlage `stufe.py` |
+| Merge-Reihe bei mehreren offenen PRs | entschieden (GA-4) | [git-und-dod.md](git-und-dod.md) |
+
 ## Offen
 
 Diese Teile hat die Quelle am 03.10.2026 noch nicht entschieden oder nicht gemessen. Sie werden
@@ -152,7 +161,7 @@ hier nachgezogen, sobald sie es sind.
 | Proben der Leitplanken und der Isolation (P3b, P2b, F-10, F-11 u. a.) und die Doku-Fragen dazu | offen — Ergebnisse entscheiden über Ebene und Pfadform | [leitplanken.md](leitplanken.md), [isolation.md](isolation.md) |
 | Stufe 2 des Sicherheitskatalogs (Auswahl aus der CSV) | offen — eigener Teilblock nach Threat Model und Architektur | [asvs-baseline.md](asvs-baseline.md) |
 | Lizenzpflichten der ASVS-CSV (CC BY-SA 4.0) | offen — rechtliche Frage | [asvs-baseline.md](asvs-baseline.md) |
-| `maxTurns` für das Stopp-Veto | offen — Vorschlag der Quelle 200 (Umsetzer) und 60 (Gate); ob es eine Hook-Schleife beendet, ist nicht geprüft, deshalb nicht in den Vorlagen | Aufsetz-Block |
+| `maxTurns` für das Stopp-Veto | nicht mehr nötig als Ausweg aus einer Hook-Schleife: Die beendet Claude Code selbst nach acht Verweigerungen in Folge (oben). Als Kostendeckel je Rolle weiter offen — Vorschlag der Quelle 200 (Umsetzer) und 60 (Gate) | Aufsetz-Block |
 | Übergabe der Testdateien aus dem Worktree des Test-Autors | offen — Probe | Aufsetz-Block |
 | Fixture je Eval-Fall, Eval-Baseline, Namensraum in `skills:` und `input_match` | offen — kommt mit der Baseline | Aufsetz-Block |
 | Ob `claudeMdExcludes` eine Elterndatei auch unter WSL2 ausschließt | offen — Probe | Aufsetz-Block |

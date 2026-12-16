@@ -83,7 +83,8 @@ jeder Version.
   wirkt nur bei einer untätigen Session, die **diese Session selbst gestartet** hat
   (`start_session`, `hand_off_to_session`). Verweigert wird es außerdem bei angehefteten, offen
   angezeigten und mit Remote Control verbundenen Sessions und bei solchen mit wartender Nachricht.
-  `start_session` hängt an einem serverseitigen Schalter und fehlt meist (`mechanismen.md`).
+  `start_session` hängt an einem serverseitigen Schalter; am 2026-12-16 war es vorhanden, vorher
+  fehlte es meist (`mechanismen.md`).
   Arbeits-Sessions leeren sich deshalb **selbst** nach jedem Block, oder der Mensch tippt `/clear`.
   *(Doku: Beschreibung des Werkzeugs `clear_session`, 2026-10-03)*
 - **Sessions in Desktop-WSL haben kein `clear_session`.** Dort trägt allein die Übergabe-Datei, den
