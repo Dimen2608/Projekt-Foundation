@@ -6,6 +6,13 @@
 >
 > Neueste Einträge oben.
 
+## 2026-12-16 — 0.13.0: Wartezeit ohne Lockerung
+
+Sechs Reibungen aus dem Betrieb (ADR-0025): Auslöser für zu lange PR-Prüfungen, Migrationsnummer erst beim
+Nachziehen, Gate-„ja“ überdauert reine Soll-Bild-Commits (Vorgabe aus), Vorlauf für wartende Sessions,
+Einspielfenster für Sperrpfade, Neustart nur nach Abbruch. Verschärft: Ein roter Pflicht-Check bleibt auf
+derselben SHA rot, auch nach einem grünen Neustart. **Offen:** Probe an einem echten PR.
+
 ## 2026-12-16 — 0.12.0: auf den Betrieb gekürzt
 
 `project-orchestrate` und das PA-Kit beschreiben nur noch, was im Betrieb trägt (ADR-0024): feste

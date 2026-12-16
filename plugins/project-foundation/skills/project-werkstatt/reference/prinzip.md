@@ -144,6 +144,14 @@ deterministisch und kosten Kontingent des Menschen.
 | Abgestufte Prüfung S, M, L aus dem Diff, optional | entschieden (ADR-0023); Meldung über die GitHub-API noch nicht an einem echten PR geprobt | [stufen.md](stufen.md), Vorlage `stufe.py` |
 | Merge-Reihe bei mehreren offenen PRs | entschieden (GA-4) | [git-und-dod.md](git-und-dod.md) |
 
+## Entschieden seit 0.13.0
+
+| Teil | Stand | Wo |
+| --- | --- | --- |
+| Migrationsnummer beim Nachziehen (GA-5), Vorlauf beim Warten (GA-4) | entschieden (ADR-0025) | [git-und-dod.md](git-und-dod.md) |
+| Gate-Urteil und reine Soll-Bild-Commits, optional; Neustart nur nach Abbruch | entschieden (ADR-0025); lokal getestet, nicht an einem echten PR | [gruen-und-gate.md](gruen-und-gate.md) |
+| Einspielfenster für Sperrpfade | entschieden (ADR-0025) | [schutz-und-deploy.md](schutz-und-deploy.md) |
+
 ## Offen
 
 Diese Teile hat die Quelle am 03.10.2026 noch nicht entschieden oder nicht gemessen. Sie werden
