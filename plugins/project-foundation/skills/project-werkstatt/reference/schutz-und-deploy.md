@@ -101,7 +101,8 @@ legt der Mensch beim Aufsetzen fest):
 5. **Weiter:** erst nach grünem Lauf auf `main`. Dann mergen der Haupt-Checkout und **jeder** Worktree
    `origin/main` lokal, auch wer wartet oder im Vorlauf ist, **ohne Push** (kostet keine CI). Sonst ist G-4
    für alle rot: Der Arbeitskopie-Abgleich vergleicht jeden Worktree. Gepusht wird wie immer erst auf
-   Platz 1 der Merge-Reihe.
+   Platz 1 der Merge-Reihe, dort dann per `git merge origin/main` und Push statt `gh pr update-branch`:
+   Der schriebe auf dem Server einen zweiten Merge, und lokaler und ferner Branch liefen auseinander.
 
 **Außer der Reihe** nur, wenn ein Gate, Hook oder Wächter fälschlich durchlässt oder den Bau ganz
 anhält. Bequemlichkeit ist kein Grund. **Grenze:** Den Termin prüft kein G-Punkt. Feuert-Nachweis keiner.

@@ -181,7 +181,8 @@ def was_red(job: dict[str, Any]) -> bool:
         return bool(job["conclusion"] == "timed_out")
     # Die Zeitgrenze meldet GitHub als `cancelled`; nur die Annotation verraet sie. Ein haengender
     # Test ist ein Fund, kein Abbruch.
-    notes = gh_json("api", f"repos/{REPO_SLUG}/check-runs/{job['id']}/annotations")
+    url = f"repos/{REPO_SLUG}/check-runs/{job['id']}/annotations?per_page=100"
+    notes = gh_json("api", url)
     assert isinstance(notes, list)
     return any("maximum execution time" in (note["message"] or "") for note in notes)
 

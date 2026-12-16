@@ -623,7 +623,7 @@ def test_neustart_heilt_nur_einen_abbruch(
         if "head_sha=abc" in args[1]:
             runs = [{"id": 7, "run_attempt": 3}, {"id": 8, "run_attempt": 1}]
             return {"total_count": 2, "workflow_runs": runs}
-        if args[1].endswith("/check-runs/70/annotations"):
+        if "/check-runs/70/annotations" in args[1]:
             return [{"message": note if late else "The operation was canceled."}]
         assert "/runs/7/attempts/" in args[1] and "/attempts/3/" not in args[1]
         jobs = [job] if "/attempts/2/" in args[1] else []
